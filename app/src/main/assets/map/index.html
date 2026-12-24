@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<link rel="stylesheet" href="maplibre-gl.css">
+<style>
+html,body,#map{margin:0;height:100%;overflow:hidden;background:#e9e2cd}
+body{font:700 12px sans-serif;-webkit-tap-highlight-color:transparent}
+.night,.night #map{background:#1c4a47}
+.tag{padding:2px 7px;border-radius:7px;background:#25301f;color:#fffdf6;pointer-events:none}
+.tag.live{background:#17803d}
+#offline{position:fixed;z-index:5;left:24px;right:24px;top:40%;text-align:center;font-size:16px;color:#25301f}
+.night #offline{color:#eef7f2}
+.maplibregl-ctrl-bottom-left{bottom:var(--bottom,0px)}
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div id="offline" hidden></div>
+<script>
+// Shows what went wrong on the screen, because a phone has no console.
+function problem(text) {
+  const box = document.getElementById('offline');
+  box.hidden = false;
+  box.textContent = text;
+}
+addEventListener('error', e => problem('Map error: ' + (e.message || 'a file did not load')), true);
+addEventListener('unhandledrejection', e => problem('Map error: ' + (e.reason && e.reason.message || e.reason)));
+</script>
+<script src="maplibre-gl.js"></script>
+<script src="three.min.js"></script>
+<script src="roads.js"></script>
+<script src="truck.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

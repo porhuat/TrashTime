@@ -1,0 +1,50 @@
+TrashTime License
+Copyright (c) 2026 PorHuat (吳部發). All rights reserved.
+
+This source code is public so that people can read it and learn from it.
+It is not open source software.
+
+1. You may
+   a. read the source code;
+   b. build the app, or download it from the Releases page of this
+      repository, and run it on your own devices, for your own personal,
+      non-commercial use;
+   c. change the source code for the use in 1(b).
+
+2. You may not, without written permission from the copyright holder
+   a. sell the app or the source code, or charge for access to either;
+   b. publish the app, or an app based on it, on Google Play, the App Store
+      or any other app store or download site, whether paid or free;
+   c. use the source code, or a part of it, in a commercial product or service;
+   d. give copies of the source code or the app to others, changed or not,
+      except by linking to this repository, or by forking it on GitHub as
+      GitHub's Terms of Service allow;
+   e. remove or change this notice.
+
+3. This license ends at once if you break any of its terms. You must then stop
+   using the source code and the app, and delete your copies.
+
+4. This license covers the code and the design of the app only. The timetable
+   data, the map data and the libraries belong to their owners and are covered
+   by their own terms, not by this license. THIRD_PARTY.md lists them.
+
+5. This project is not affiliated with or endorsed by the Ministry of
+   Environment or any city or county government.
+
+6. The source code and the app are provided "as is", without warranty of any
+   kind. The copyright holder is not liable for any damage that comes from
+   using them.
+
+For permission, contact the copyright holder: https://porhuat.github.io
+
+------------------------------------------------------------------------------
+
+中文說明（僅供參考，以上方英文為準）
+
+可以：閱讀原始碼、學習、自己編譯或從本專案的 Releases 頁面下載 App，
+並在自己的裝置上做個人非商業使用。
+不可以：未經書面同意，販售、上架到任何商店（不論收費或免費）、用於商業
+產品或服務、散布原始碼或 App、移除本聲明。
+
+本授權只涵蓋 App 的程式碼和設計。時間表、地圖資料和第三方套件依各自的授權，
+請見 THIRD_PARTY.md。

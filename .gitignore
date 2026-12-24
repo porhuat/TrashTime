@@ -1,0 +1,17 @@
+*.iml
+.gradle
+.kotlin
+/.idea/
+.DS_Store
+build/
+/captures
+.externalNativeBuild
+.cxx
+local.properties
+
+# Signed apps and signing keys never go to GitHub
+app/release/
+*.apk
+*.aab
+*.jks
+*.keystore

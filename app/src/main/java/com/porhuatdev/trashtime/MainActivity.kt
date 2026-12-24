@@ -1,0 +1,932 @@
+package com.porhuatdev.trashtime
+
+import android.Manifest
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.location.Location
+import android.location.LocationManager
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.widget.Toast
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlin.math.roundToInt
+import java.time.Duration
+import java.time.LocalDateTime
+
+private const val MAX_RESULTS = 100
+private val TruckYellow = Color(0xFFFFC72C)
+private val TruckInk = Color(0xFF221A00)
+
+private val DayColors = lightColorScheme(
+    primary = Color(0xFF25301F), onPrimary = Color(0xFFFFFDF6),
+    background = Color(0xFFFFFDF6), onBackground = Color(0xFF25301F),
+    surface = Color(0xFFFFFDF6), onSurface = Color(0xFF25301F),
+    surfaceVariant = Color(0xFFE9E2CD), onSurfaceVariant = Color(0xFF5C6A54),
+    secondaryContainer = Color(0xFFD8CFB4), surfaceContainer = Color(0xFFF4EFE0),
+    surfaceContainerHighest = Color(0xFFE9E2CD), outline = Color(0xFF7C8874), outlineVariant = Color(0xFFD8CFB4)
+)
+private val NightColors = darkColorScheme(
+    primary = Color(0xFFFFC72C), onPrimary = Color(0xFF221A00),
+    background = Color(0xFF173C3A), onBackground = Color(0xFFEEF7F2),
+    surface = Color(0xFF173C3A), onSurface = Color(0xFFEEF7F2),
+    surfaceVariant = Color(0xFF2B5552), onSurfaceVariant = Color(0xFFA5C2BA),
+    secondaryContainer = Color(0xFF2B5552), surfaceContainer = Color(0xFF1F4A47),
+    surfaceContainerHighest = Color(0xFF2B5552), outline = Color(0xFF7FA39B), outlineVariant = Color(0xFF2B5552)
+)
+
+class MainActivity : ComponentActivity() {
+    private lateinit var map: TruckMap
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(Language.apply(newBase))
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        map = TruckMap(this)
+        setContent { TrashTimeApp(map, ::switchLanguage) }
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.RESUMED) { followTrucks() }
+        }
+    }
+
+    // Asks for the live trucks of the cities on the screen, each city once a minute.
+    // Without an answer, the map moves the trucks by the timetable.
+    private suspend fun followTrucks() {
+        val asked = mutableMapOf<String, Long>()
+        while (true) {
+            for (city in map.inView intersect LiveTrucks.cities) {
+                val time = System.currentTimeMillis()
+                if (time - (asked[city] ?: 0) < 60_000) continue
+                asked[city] = time
+                val trucks = withContext(Dispatchers.IO) {
+                    runCatching { LiveTrucks.load(city) }.getOrNull()
+                }
+                if (!trucks.isNullOrEmpty()) map.live(city, trucks)
+            }
+            delay(3_000)
+        }
+    }
+
+    private fun switchLanguage() {
+        Language.switch(this)
+        Reminders.refresh(this)
+        recreate()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        map.view.onResume()
+        Reminders.refresh(this)
+    }
+
+    override fun onPause() {
+        map.view.onPause()
+        super.onPause()
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        map.view.destroy()
+    }
+}
+
+@Composable
+fun TrashTimeApp(map: TruckMap, onLanguage: () -> Unit) {
+    val context = LocalContext.current
+    var settings by remember { mutableStateOf(StopStore.load(context)) }
+    var details by rememberSaveable { mutableStateOf(false) }
+    var picking by rememberSaveable { mutableStateOf(false) }
+    var about by rememberSaveable { mutableStateOf(false) }
+    val time by produceState(now()) {
+        while (true) {
+            delay(10_000)
+            value = now()
+        }
+    }
+    val night = Night.isNight(time)
+
+    // Every change goes through here: save it, then set the alarm again.
+    val change = { new: Settings ->
+        settings = new
+        StopStore.save(context, new)
+        Reminders.refresh(context)
+    }
+    val toggle = { stop: Stop ->
+        val had = settings.stops.any { it.id == stop.id }
+        change(
+            settings.copy(
+                stops = if (had) settings.stops.filter { it.id != stop.id } else settings.stops + stop
+            )
+        )
+    }
+
+    // The data of some stops has no position. Look it up from the address.
+    val notFound = stringResource(R.string.place_not_found)
+    LaunchedEffect(map.chosen) {
+        val stop = map.chosen
+        if (stop != null && !stop.hasPlace) {
+            val place = withContext(Dispatchers.IO) { Places.find(context, stop) }
+            if (place != null) map.place(stop, place.first, place.second)
+            else Toast.makeText(context, notFound, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    // Dark icons in the status bar by day, light ones at night.
+    val activity = context as ComponentActivity
+    LaunchedEffect(night) {
+        val clear = android.graphics.Color.TRANSPARENT
+        activity.enableEdgeToEdge(statusBarStyle = SystemBarStyle.auto(clear, clear) { night })
+    }
+
+    MaterialTheme(colorScheme = if (night) NightColors else DayColors) {
+        // The map stays below the other screens, so it does not have to load again.
+        Box(modifier = Modifier.fillMaxSize()) {
+            MapScreen(
+                map, settings, time, night, toggle,
+                onSearch = { picking = true },
+                onDetails = { details = true },
+                onLanguage = onLanguage
+            )
+            if (details) {
+                BackHandler { details = false }
+                Page {
+                    HomeScreen(
+                        settings, time, change,
+                        onAdd = { picking = true },
+                        onAbout = { about = true },
+                        onBack = { details = false }
+                    )
+                }
+            }
+            if (about) {
+                BackHandler { about = false }
+                Page { AboutScreen(onBack = { about = false }) }
+            }
+            if (picking) {
+                BackHandler { picking = false }
+                Page {
+                    PickScreen(
+                        chosen = settings.stops,
+                        onToggle = toggle,
+                        onShow = {
+                            picking = false
+                            details = false
+                            map.choose(it, move = true)
+                        },
+                        onBack = { picking = false }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun Page(content: @Composable () -> Unit) {
+    Surface(modifier = Modifier.fillMaxSize()) {
+        Box(modifier = Modifier.safeDrawingPadding()) { content() }
+    }
+}
+
+@Composable
+fun MapScreen(
+    map: TruckMap,
+    settings: Settings,
+    time: LocalDateTime,
+    night: Boolean,
+    onToggle: (Stop) -> Unit,
+    onSearch: () -> Unit,
+    onDetails: () -> Unit,
+    onLanguage: () -> Unit
+) {
+    val context = LocalContext.current
+    val density = LocalDensity.current
+    var top by remember { mutableStateOf(0) }
+    var bottom by remember { mutableStateOf(0) }
+    val noLocation = stringResource(R.string.no_location)
+
+    val findMe = {
+        locate(context) { found ->
+            if (found == null) Toast.makeText(context, noLocation, Toast.LENGTH_LONG).show()
+            else map.here(found.latitude, found.longitude)
+        }
+    }
+    val askLocation = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { granted ->
+        if (granted.values.any { it }) findMe()
+        else Toast.makeText(context, noLocation, Toast.LENGTH_LONG).show()
+    }
+
+    // The first time, start at the saved stop.
+    var started by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        if (!started) settings.stops.firstOrNull()?.let { map.choose(it, move = true) }
+        started = true
+    }
+    // The page measures in dp, Android in pixels. 56 dp is the button above the card.
+    LaunchedEffect(settings.stops, night, top, bottom) {
+        val dp = { pixels: Int -> (pixels / density.density).toInt() }
+        map.set(Language.isChinese(context), night, settings.stops, dp(top), dp(bottom) - 56)
+    }
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        AndroidView(factory = { map.view }, modifier = Modifier.fillMaxSize())
+
+        Row(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .onSizeChanged { top = it.height }
+                .statusBarsPadding()
+                .padding(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            FloatingButton(stringResource(R.string.search_stop), Modifier.weight(1f), onSearch)
+            LanguageButton(Language.isChinese(context), onLanguage)
+        }
+
+        Column(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .onSizeChanged { bottom = it.height }
+                .navigationBarsPadding()
+                .padding(12.dp),
+            horizontalAlignment = Alignment.End,
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            FloatingButton(stringResource(R.string.my_place), Modifier) {
+                if (hasLocation(context)) findMe()
+                else askLocation.launch(
+                    arrayOf(
+                        Manifest.permission.ACCESS_FINE_LOCATION,
+                        Manifest.permission.ACCESS_COARSE_LOCATION
+                    )
+                )
+            }
+            Surface(
+                shape = RoundedCornerShape(24.dp),
+                shadowElevation = 6.dp,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                StopCard(map.chosen, settings, time, onToggle, onDetails)
+            }
+        }
+    }
+}
+
+@Composable
+fun FloatingButton(text: String, modifier: Modifier, onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(16.dp),
+        shadowElevation = 4.dp,
+        modifier = modifier
+    ) {
+        Text(
+            text, fontWeight = FontWeight.Bold, maxLines = 1,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)
+        )
+    }
+}
+
+// Shows both languages. The one in use is filled.
+@Composable
+fun LanguageButton(chinese: Boolean, onClick: () -> Unit) {
+    Surface(onClick = onClick, shape = RoundedCornerShape(16.dp), shadowElevation = 4.dp) {
+        Row(modifier = Modifier.padding(6.dp)) {
+            LanguageName("中", chinese)
+            LanguageName("EN", !chinese)
+        }
+    }
+}
+
+@Composable
+fun LanguageName(text: String, selected: Boolean) {
+    val colors = MaterialTheme.colorScheme
+    Text(
+        text, fontWeight = FontWeight.Bold,
+        color = if (selected) colors.onPrimary else colors.onSurfaceVariant,
+        modifier = Modifier
+            .background(
+                if (selected) colors.primary else Color.Transparent, RoundedCornerShape(11.dp)
+            )
+            .padding(horizontal = 11.dp, vertical = 8.dp)
+    )
+}
+
+// Shows the stop tapped on the map, or else the next pickup of the saved stops.
+@Composable
+fun StopCard(
+    chosen: Stop?,
+    settings: Settings,
+    time: LocalDateTime,
+    onToggle: (Stop) -> Unit,
+    onDetails: () -> Unit
+) {
+    val context = LocalContext.current
+    val next = remember(chosen, settings, time) {
+        if (chosen != null) Schedule.upcoming(listOf(chosen), time, emptySet()).firstOrNull()
+        else Schedule.upcoming(settings.stops, time, settings.skipped).firstOrNull()
+    }
+    Column(
+        modifier = Modifier.padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        if (next == null) {
+            Text(stringResource(R.string.tap_time))
+        } else {
+            val minutes = Duration.between(time, next.startAt).toMinutes().toInt()
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    clock(next.stop.start), modifier = Modifier.weight(1f),
+                    fontSize = 44.sp, lineHeight = 48.sp, fontWeight = FontWeight.Black
+                )
+                Text(
+                    when {
+                        next.startAt <= time -> stringResource(R.string.due_now)
+                        minutes < 60 -> stringResource(R.string.in_minutes, minutes + 1)
+                        else -> dayText(context, next.date)
+                    },
+                    color = TruckInk, fontWeight = FontWeight.Bold,
+                    modifier = Modifier
+                        .background(TruckYellow, RoundedCornerShape(10.dp))
+                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                )
+            }
+            Text(next.stop.name, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Text(
+                wasteText(context, next.stop, next.date),
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            missingText(context, next.stop)?.let {
+                Text(it, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        Row(
+            modifier = Modifier.padding(top = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            val had = chosen != null && settings.stops.any { it.id == chosen.id }
+            if (chosen != null && !had) {
+                Button(onClick = { onToggle(chosen) }) {
+                    Text(stringResource(R.string.save_stop))
+                }
+            }
+            OutlinedButton(onClick = onDetails) { Text(stringResource(R.string.settings)) }
+            if (chosen != null && had) {
+                TextButton(onClick = { onToggle(chosen) }) { Text(stringResource(R.string.remove)) }
+            }
+        }
+    }
+}
+
+@Composable
+fun HomeScreen(
+    settings: Settings,
+    time: LocalDateTime,
+    onChange: (Settings) -> Unit,
+    onAdd: () -> Unit,
+    onAbout: () -> Unit,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    val upcoming = remember(settings, time) {
+        Schedule.upcoming(settings.stops, time, settings.skipped)
+    }
+    val next = upcoming.firstOrNull()
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(24.dp)
+    ) {
+        TextButton(onClick = onBack) { Text(stringResource(R.string.show_map)) }
+
+        if (next == null) {
+            Text(stringResource(R.string.choose_stop_hint))
+        } else {
+            NextCard(next) { onChange(settings.copy(skipped = settings.skipped + next.date)) }
+        }
+
+        settings.skipped.sorted().forEach { date ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(R.string.skipped, dayText(context, date)),
+                    modifier = Modifier.weight(1f)
+                )
+                TextButton(onClick = { onChange(settings.copy(skipped = settings.skipped - date)) }) {
+                    Text(stringResource(R.string.undo))
+                }
+            }
+        }
+
+        if (settings.stops.isNotEmpty()) {
+            ReminderSettings(settings, onChange)
+            NextDays(upcoming, time)
+        }
+
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (settings.stops.isNotEmpty()) SectionTitle(stringResource(R.string.my_stops))
+            settings.stops.sortedBy { it.start }.forEach { stop ->
+                StopRow(stop, distance = null, action = stringResource(R.string.remove)) {
+                    onChange(settings.copy(stops = settings.stops.filter { it.id != stop.id }))
+                }
+            }
+            Button(onClick = onAdd, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.add_stop))
+            }
+            if (settings.stops.isNotEmpty()) {
+                OutlinedButton(
+                    onClick = { addWidget(context) },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(stringResource(R.string.add_widget))
+                }
+            }
+        }
+
+        TextButton(onClick = onAbout, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.about))
+        }
+    }
+}
+
+@Composable
+fun AboutScreen(onBack: () -> Unit) {
+    val context = LocalContext.current
+    val version = remember {
+        context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
+    }
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp)
+    ) {
+        TextButton(onClick = onBack) { Text(stringResource(R.string.back)) }
+        Column {
+            Text(
+                stringResource(R.string.app_name),
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.Bold
+            )
+            Text(stringResource(R.string.version, version))
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            SectionTitle(stringResource(R.string.developer))
+            Text(stringResource(R.string.developer_text))
+            OutlinedButton(onClick = { openLink(context, "https://porhuat.github.io") }) {
+                Text("porhuat.github.io")
+            }
+            OutlinedButton(
+                onClick = { openLink(context, "https://github.com/porhuat/TrashTime") }
+            ) {
+                Text("GitHub")
+            }
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            SectionTitle(stringResource(R.string.license))
+            Text(stringResource(R.string.license_text))
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            SectionTitle(stringResource(R.string.data))
+            Text(stringResource(R.string.source))
+        }
+    }
+}
+
+@Composable
+fun SectionTitle(text: String) {
+    Text(text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+}
+
+@Composable
+fun NextCard(next: Pickup, onSkip: () -> Unit) {
+    val context = LocalContext.current
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(TruckYellow, RoundedCornerShape(28.dp))
+            .padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Text(
+            stringResource(R.string.next_pickup) + " · " + dayText(context, next.date),
+            color = TruckInk, fontWeight = FontWeight.Bold
+        )
+        Text(
+            clock(next.stop.start),
+            color = TruckInk, fontSize = 64.sp, lineHeight = 68.sp, fontWeight = FontWeight.Bold
+        )
+        next.stop.wasteOn(next.date).forEach {
+            Text(it.label(context), color = TruckInk, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        }
+        Text(next.stop.name, color = TruckInk)
+        if (next.stop.note.length > 1) Text(next.stop.note, color = TruckInk, fontSize = 13.sp)
+        missingText(context, next.stop)?.let { Text(it, color = TruckInk, fontSize = 13.sp) }
+        TextButton(onClick = onSkip) {
+            Text(stringResource(R.string.skip_day), color = TruckInk)
+        }
+    }
+}
+
+@Composable
+fun ReminderSettings(settings: Settings, onChange: (Settings) -> Unit) {
+    val context = LocalContext.current
+    var allowed by remember { mutableStateOf(canNotify(context)) }
+    val askNotify = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { allowed = it }
+    // The slider moves freely. The value is saved when the finger lifts.
+    var lead by remember(settings.lead) { mutableStateOf(settings.lead.toFloat()) }
+    val minutes = lead.roundToInt()
+
+    Column {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(modifier = Modifier.weight(1f)) {
+                SectionTitle(stringResource(R.string.reminder))
+                Text(
+                    if (minutes == 0) stringResource(R.string.remind_on_time)
+                    else stringResource(R.string.remind_before, minutes)
+                )
+            }
+            Switch(
+                checked = settings.remind,
+                onCheckedChange = { onChange(settings.copy(remind = it)) }
+            )
+        }
+        Slider(
+            value = lead,
+            onValueChange = { lead = it },
+            onValueChangeFinished = { onChange(settings.copy(lead = lead.roundToInt())) },
+            valueRange = 0f..60f,
+            steps = 11,
+            enabled = settings.remind
+        )
+        if (settings.remind && !allowed) {
+            Button(
+                onClick = {
+                    if (Build.VERSION.SDK_INT >= 33) {
+                        askNotify.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    }
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(stringResource(R.string.allow_notifications))
+            }
+        }
+    }
+}
+
+@Composable
+fun NextDays(upcoming: List<Pickup>, time: LocalDateTime) {
+    val context = LocalContext.current
+    val lastDay = time.toLocalDate().plusDays(6)
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        SectionTitle(stringResource(R.string.next_days))
+        upcoming.filter { it.date <= lastDay }.forEach { pickup ->
+            Row {
+                Text(
+                    dayText(context, pickup.date),
+                    modifier = Modifier.width(96.dp), fontWeight = FontWeight.Bold
+                )
+                Column {
+                    Text(clock(pickup.stop.start), fontWeight = FontWeight.Bold)
+                    Text(
+                        wasteText(context, pickup.stop, pickup.date),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun StopRow(
+    stop: Stop,
+    distance: Int?,
+    action: String,
+    onShow: (() -> Unit)? = null,
+    onAction: () -> Unit
+) {
+    val context = LocalContext.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .clickable(enabled = onShow != null) { onShow?.invoke() }
+        ) {
+            Text(
+                clock(stop.start) + "  " + weekdaysText(context, stop.days),
+                fontWeight = FontWeight.Bold
+            )
+            Text(stop.name)
+            val place = stop.district + " " + stop.village
+            Text(
+                if (distance == null) place
+                else place + " · " + stringResource(R.string.meters, distance),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        TextButton(onClick = onAction) { Text(action) }
+    }
+}
+
+@Composable
+fun PickScreen(
+    chosen: List<Stop>,
+    onToggle: (Stop) -> Unit,
+    onShow: (Stop) -> Unit,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    var city by rememberSaveable { mutableStateOf(chosen.lastOrNull()?.city ?: "T") }
+    var district by rememberSaveable { mutableStateOf("") }
+    var query by rememberSaveable { mutableStateOf("") }
+    var here by remember { mutableStateOf<Location?>(null) }
+    val noLocation = stringResource(R.string.no_location)
+
+    val findMe = {
+        locate(context) { found ->
+            if (found == null) {
+                Toast.makeText(context, noLocation, Toast.LENGTH_LONG).show()
+            } else {
+                here = found
+            }
+        }
+    }
+    val askLocation = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { granted ->
+        if (granted.values.any { it }) findMe()
+        else Toast.makeText(context, noLocation, Toast.LENGTH_LONG).show()
+    }
+
+    // Near me looks at all cities around. Without it, the city and district filter the list.
+    val all by produceState<List<Stop>?>(null, city, here) {
+        val place = here
+        value = null
+        value = withContext(Dispatchers.IO) {
+            if (place == null) StopStore.city(context, city)
+            else StopStore.around(context, place.latitude, place.longitude)
+        }
+    }
+    val found by produceState<List<Pair<Stop, Int?>>?>(null, all, district, query) {
+        val stops = all ?: return@produceState
+        val place = here
+        value = withContext(Dispatchers.Default) {
+            val words = query.trim().replace('台', '臺')
+            val matching = stops.asSequence()
+                .filter { place != null || district.isEmpty() || it.district == district }
+                .filter {
+                    words.isEmpty() || (it.name + it.village).replace('台', '臺').contains(words)
+                }
+            if (place == null) {
+                matching.take(MAX_RESULTS).map { Pair(it, null as Int?) }.toList()
+            } else {
+                matching.filter { it.hasPlace }.map { Pair(it, metersBetween(place, it) as Int?) }
+                    .sortedWith(compareBy({ it.second }, { it.first.start }))
+                    .take(MAX_RESULTS).toList()
+            }
+        }
+    }
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .imePadding()
+            .padding(horizontal = 20.dp)
+    ) {
+        TextButton(onClick = onBack) { Text(stringResource(R.string.back)) }
+        Text(
+            stringResource(R.string.choose_stop),
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.Bold
+        )
+        Row(
+            modifier = Modifier.padding(top = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            val gap = Modifier.weight(1f)
+            ChoiceButton(stringResource(R.string.near_me), here != null, gap) {
+                if (here != null) here = null
+                else if (hasLocation(context)) findMe()
+                else askLocation.launch(
+                    arrayOf(
+                        Manifest.permission.ACCESS_FINE_LOCATION,
+                        Manifest.permission.ACCESS_COARSE_LOCATION
+                    )
+                )
+            }
+            if (here == null) {
+                val cities = CITIES.map { (code, name) -> code to stringResource(name) }
+                ChoiceMenu(cities, city, gap) {
+                    city = it
+                    district = ""
+                }
+                val everywhere = stringResource(R.string.all_districts)
+                val districts = remember(all, city, everywhere) {
+                    listOf("" to everywhere) + all.orEmpty().map { it.district }.distinct().sorted().map { it to it }
+                }
+                ChoiceMenu(districts, district, gap) { district = it }
+            }
+        }
+        OutlinedTextField(
+            value = query,
+            onValueChange = { query = it },
+            label = { Text(stringResource(R.string.search)) },
+            singleLine = true,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 8.dp)
+        )
+
+        val list = found
+        when {
+            list == null -> Text(stringResource(R.string.loading))
+            list.isEmpty() -> Text(stringResource(R.string.no_result))
+            else -> LazyColumn(modifier = Modifier.weight(1f)) {
+                items(list) { (stop, distance) ->
+                    val had = chosen.any { it.id == stop.id }
+                    StopRow(
+                        stop, distance,
+                        stringResource(if (had) R.string.remove else R.string.add),
+                        onShow = { onShow(stop) }
+                    ) { onToggle(stop) }
+                    HorizontalDivider()
+                }
+                if (list.size == MAX_RESULTS) {
+                    item {
+                        Text(
+                            stringResource(R.string.more_results, MAX_RESULTS),
+                            modifier = Modifier.padding(vertical = 16.dp)
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun ChoiceButton(text: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val padding = PaddingValues(horizontal = 6.dp)
+    if (selected) {
+        Button(onClick, modifier, contentPadding = padding) { Text(text, maxLines = 1) }
+    } else {
+        OutlinedButton(onClick, modifier, contentPadding = padding) { Text(text, maxLines = 1) }
+    }
+}
+
+// options: what is saved, and what is shown.
+@Composable
+fun ChoiceMenu(
+    options: List<Pair<String, String>>,
+    selected: String,
+    modifier: Modifier,
+    onPick: (String) -> Unit
+) {
+    var open by remember { mutableStateOf(false) }
+    val label = options.firstOrNull { it.first == selected }?.second.orEmpty()
+    Box(modifier = modifier) {
+        ChoiceButton("$label ▾", false, Modifier.fillMaxWidth()) { open = true }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            options.forEach { (value, name) ->
+                DropdownMenuItem(
+                    text = { Text(name) },
+                    onClick = {
+                        open = false
+                        onPick(value)
+                    }
+                )
+            }
+        }
+    }
+}
+
+private fun canNotify(context: Context): Boolean = Build.VERSION.SDK_INT < 33 ||
+    context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) ==
+    PackageManager.PERMISSION_GRANTED
+
+private fun hasLocation(context: Context): Boolean =
+    context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) ==
+        PackageManager.PERMISSION_GRANTED
+
+// Asks the phone for one position. The position is used once and never saved.
+private fun locate(context: Context, onFound: (Location?) -> Unit) {
+    val manager = context.getSystemService(LocationManager::class.java)
+    val provider = listOf(
+        LocationManager.FUSED_PROVIDER, LocationManager.NETWORK_PROVIDER, LocationManager.GPS_PROVIDER
+    ).firstOrNull { manager.allProviders.contains(it) && manager.isProviderEnabled(it) }
+    if (provider == null) {
+        onFound(null)
+        return
+    }
+    try {
+        manager.getCurrentLocation(provider, null, context.mainExecutor) { onFound(it) }
+    } catch (e: SecurityException) {
+        onFound(null)
+    }
+}
+
+private fun metersBetween(from: Location, to: Stop): Int {
+    val result = FloatArray(1)
+    Location.distanceBetween(from.latitude, from.longitude, to.lat, to.lon, result)
+    return result[0].roundToInt()
+}
+
+private fun addWidget(context: Context) {
+    val manager = AppWidgetManager.getInstance(context)
+    if (manager.isRequestPinAppWidgetSupported) {
+        manager.requestPinAppWidget(ComponentName(context, TrashWidget::class.java), null, null)
+    }
+}
+
+private fun openLink(context: Context, address: String) {
+    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(address))) }
+}
