@@ -1,19 +1,27 @@
 package com.porhuatdev.trashtime
 
 import android.content.Context
+import androidx.compose.runtime.mutableStateOf
 import java.time.LocalDate
 import java.util.concurrent.ConcurrentHashMap
 
 data class Settings(val stops: List<Stop>, val remind: Boolean, val lead: Int, val skipped: Set<LocalDate>)
 
-// The timetable comes from assets/stops, one file for each city.
+// The timetable has one file for each city, see Timetable.
 // The choices are saved on this phone only.
 object StopStore {
     private val cities = ConcurrentHashMap<String, List<Stop>>()
 
+    // Goes up when something other than the screens changed the saved stops.
+    val changed = mutableStateOf(0)
+
+    fun forget(code: String) {
+        cities.remove(code)
+    }
+
     // Reads up to 36,000 lines, so call it from a background thread.
     fun city(context: Context, code: String): List<Stop> = cities.getOrPut(code) {
-        context.assets.open("stops/$code.tsv").bufferedReader()
+        Timetable.open(context, code).bufferedReader()
             .useLines { lines -> lines.mapNotNull(Stop::fromLine).toList() }
     }
 

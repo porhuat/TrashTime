@@ -129,4 +129,21 @@
     <string name="find_clothes_bin">最近的舊衣回收箱</string>
     <string name="bin_rough">資料裡的位置有錯，圓點只是大概，請看地址找。</string>
     <string name="close_bins">回到垃圾車</string>
+    <string name="channel_changes">我的清運點有變動</string>
+    <string name="stops_changed">你的清運點有變動</string>
+    <string name="stop_moved">%1$s：%2$s 改成 %3$s</string>
+    <string name="stop_days">%1$s 改日子了。垃圾：%2$s。回收：%3$s</string>
+    <string name="stop_gone">新的時間表裡沒有「%1$s」了，請重新選一個。</string>
+    <string name="got_it">知道了</string>
+    <string name="whats_new">更新紀錄</string>
+    <string name="added">新增</string>
+    <string name="fixed">修正</string>
+    <string name="new_version">有新版本 %1$s</string>
+    <string name="timetable">時間表</string>
+    <string name="timetable_date">%1$s：%2$s 的資料</string>
+    <string name="check_now">檢查更新</string>
+    <string name="checking">檢查中…</string>
+    <string name="up_to_date">已經是最新的時間表。</string>
+    <string name="updated">時間表更新好了。</string>
+    <string name="no_answer">連不到，請檢查網路。</string>
 </resources>

@@ -99,5 +99,6 @@ class ReminderReceiver : BroadcastReceiver() {
             if (at > after) after = at
         }
         Reminders.refresh(context, after)
+        Timetable.schedule(context)
     }
 }

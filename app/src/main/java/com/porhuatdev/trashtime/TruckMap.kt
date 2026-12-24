@@ -15,6 +15,7 @@ import androidx.compose.runtime.setValue
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.IOException
+import java.io.InputStream
 
 private const val HOST = "appassets.androidplatform.net"
 
@@ -93,6 +94,15 @@ class TruckMap(private val activity: Activity) {
         chosen = stop
         run("App.choose(" + JSONObject.quote(stop?.id ?: "") + ")")
         if (stop != null && stop.hasPlace && move) run("App.go(${stop.lat}, ${stop.lon})")
+    }
+
+    // Reads the timetables again.
+    fun reload() {
+        if (chosen != null) choose(null, move = false)
+        // The page remembers its own place. Do not jump back to an older one.
+        calls.remove("App.go")
+        calls.remove("App.showMe")
+        view.reload()
     }
 
     fun here(lat: Double, lon: Double) = run("App.here($lat, $lon)")
@@ -184,11 +194,16 @@ class TruckMap(private val activity: Activity) {
                 else -> "text/plain"
             }
             return try {
-                WebResourceResponse(type, "utf-8", activity.assets.open(path))
+                WebResourceResponse(type, "utf-8", open(path))
             } catch (e: IOException) {
                 WebResourceResponse(type, "utf-8", 404, "Not Found", emptyMap(), null)
             }
         }
+
+        // A timetable can be a newer one than the app has brought.
+        private fun open(path: String): InputStream =
+            if (path.startsWith("stops/")) Timetable.open(activity, path.substringAfter('/').substringBefore('.'))
+            else activity.assets.open(path)
 
         // The links of the map makers open in the browser.
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {

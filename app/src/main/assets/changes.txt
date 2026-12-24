@@ -1,0 +1,23 @@
+# 1.6 | 2026-12-24
++ 時間表會自動更新，不用重新安裝 | The timetable updates by itself
++ 你存的清運點改時間或改日子，會通知你 | You get a message when a stop you saved gets a new time or new days
++ 有新版本時，App 裡會提醒 | The app says when there is a new version
++ 更新紀錄：每一版多了什麼、修了什麼 | This page: what is new in each version
+! 補上高雄、嘉義、苗栗、花蓮、宜蘭少掉的清運點 | Added missing stops in Kaohsiung, Chiayi, Miaoli, Hualien and Yilan
+
+# 1.5 | 2026-12-24
++ 這個怎麼丟？可以查約 290 種東西 | What goes where? Search about 290 things
++ 回收照材質分類，並寫出怎麼交 | Recycling is sorted by material, with how to hand it in
++ 最近的舊衣回收箱（臺北市） | The nearest bin for old clothes (Taipei)
++ 各縣市環保局的電話 | The phone number of each environment office
+! 簡體字和不同寫法也找得到，例如「游戲機」 | Search finds simplified letters and other spellings
+
+# 1.1 | 2026-12-24
++ 帶我去：在地圖上帶你走到清運點 | Take me there: the map shows you the way on foot
++ 藍點會指出你面向哪裡 | The blue dot shows which way you face
+! 1.0 版一打開就關掉 | Version 1.0 closed right after opening
+
+# 1.0 | 2026-12-24
++ 全台 22 縣市的垃圾車時間 | Garbage truck times in all 22 cities and counties
++ 3D 地圖、提醒、桌面小工具 | 3D map, reminders and a Home screen widget
++ 中文和英文 | Chinese and English

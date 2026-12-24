@@ -1,0 +1,54 @@
+# Puts fresh timetables on the branch "data", where the app looks for them.
+name: Timetable
+
+on:
+  schedule:
+    - cron: '23 4 * * 1'   # Monday, 12:23 in Taiwan
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: timetable
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Get the open data
+        run: |
+          mkdir -p "$RUNNER_TEMP/in" && cd "$RUNNER_TEMP/in"
+          git clone -q --depth 1 --branch data --filter=blob:none --sparse https://github.com/Yukaii/taiwan-garbage-truck-map yk
+          git -C yk sparse-checkout set --no-cone '/*.json'
+          git clone -q --depth 1 --filter=blob:none --sparse https://github.com/stwater20/tpe-trash-countdown tpe
+          git -C tpe sparse-checkout set data/tw
+
+      - name: Get the timetables until now
+        run: |
+          if git clone -q --depth 1 --branch data "https://github.com/$GITHUB_REPOSITORY" "$RUNNER_TEMP/old"; then
+            echo "OLD=$RUNNER_TEMP/old" >> "$GITHUB_ENV"
+          else
+            echo "OLD=$GITHUB_WORKSPACE/app/src/main/assets" >> "$GITHUB_ENV"
+          fi
+
+      - name: Make the new timetables
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          app=$(gh release view --json tagName --jq .tagName || true)
+          python3 tools/update.py "$OLD" "$RUNNER_TEMP/in/yk" "$RUNNER_TEMP/in/tpe" "$RUNNER_TEMP/out" "$app" | tee result.txt
+          { echo '```'; cat result.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publish
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP/out"
+          cp "$GITHUB_WORKSPACE/THIRD_PARTY.md" .
+          git init -q -b data
+          git add .
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -q -m "Timetables, checked $(date -u +%F)"
+          git push -q --force "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY" data

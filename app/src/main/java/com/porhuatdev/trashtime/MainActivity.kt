@@ -61,6 +61,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -89,6 +90,7 @@ import java.time.LocalDateTime
 private const val MAX_RESULTS = 100
 private const val MAX_WALK = 5000
 private const val ARRIVED = 20
+private const val DOWNLOAD = "https://github.com/porhuat/TrashTime/releases/latest"
 private val TruckYellow = Color(0xFFFFC72C)
 private val TruckInk = Color(0xFF221A00)
 private val WalkBlue = Color(0xFF1F6FE0)
@@ -127,6 +129,25 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.RESUMED) { followTrucks() }
         }
+        Timetable.schedule(this)
+        lifecycleScope.launch {
+            // A new version of the app can have brought a new timetable.
+            withContext(Dispatchers.IO) { runCatching { Timetable.follow(this@MainActivity) } }
+            delay(5_000)
+            if (Timetable.isDue(this@MainActivity)) updateTimetable()
+        }
+    }
+
+    // Gets newer timetables of the cities that the user sees or has saved. Gives those that changed, or null.
+    suspend fun updateTimetable(): Set<String>? {
+        val changed = withContext(Dispatchers.IO) {
+            runCatching {
+                val codes = StopStore.load(this@MainActivity).stops.map { it.city }.toSet() + map.inView
+                Timetable.check(this@MainActivity, codes).also { Timetable.follow(this@MainActivity) }
+            }.getOrNull()
+        }
+        if (!changed.isNullOrEmpty()) map.reload()
+        return changed
     }
 
     // Asks for the live trucks of the cities on the screen, each city once a minute.
@@ -180,6 +201,11 @@ fun TrashTimeApp(map: TruckMap, onLanguage: () -> Unit) {
     var picking by rememberSaveable { mutableStateOf(false) }
     var about by rememberSaveable { mutableStateOf(false) }
     var sorting by rememberSaveable { mutableStateOf(false) }
+    var whatsNew by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) { if (WhatsNew.isUnread(context)) whatsNew = true }
+    // A new timetable can change the saved stops.
+    val changed by StopStore.changed
+    LaunchedEffect(changed) { settings = StopStore.load(context) }
     val time by produceState(now()) {
         while (true) {
             delay(10_000)
@@ -261,7 +287,18 @@ fun TrashTimeApp(map: TruckMap, onLanguage: () -> Unit) {
             }
             if (about) {
                 BackHandler { about = false }
-                Page { AboutScreen(onBack = { about = false }) }
+                Page {
+                    AboutScreen(
+                        cities = (settings.stops.map { it.city } + listOfNotNull(map.nearest?.city)).distinct(),
+                        onUpdate = (activity as MainActivity)::updateTimetable,
+                        onWhatsNew = { whatsNew = true },
+                        onBack = { about = false }
+                    )
+                }
+            }
+            if (whatsNew) {
+                BackHandler { whatsNew = false }
+                Page { WhatsNewScreen(onBack = { whatsNew = false }) }
             }
             if (picking) {
                 BackHandler { picking = false }
@@ -375,6 +412,10 @@ fun MapScreen(
             horizontalAlignment = Alignment.End,
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            val newer = remember(time.hour) { Timetable.newerApp(context) }
+            if (newer != null) {
+                FloatingButton(stringResource(R.string.new_version, newer), Modifier) { openLink(context, DOWNLOAD) }
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FloatingButton(stringResource(R.string.sort_button), Modifier, onSort)
                 FloatingButton(stringResource(R.string.my_place), Modifier, askAndFindMe)
@@ -596,6 +637,7 @@ fun HomeScreen(
         verticalArrangement = Arrangement.spacedBy(24.dp)
     ) {
         TextButton(onClick = onBack) { Text(stringResource(R.string.show_map)) }
+        NewsCard()
 
         if (next == null) {
             Text(stringResource(R.string.choose_stop_hint))
@@ -873,12 +915,88 @@ private fun Group.color(): Color = when (material) {
     }
 }
 
+// Says which saved stops have a new time, until the user has read it.
 @Composable
-fun AboutScreen(onBack: () -> Unit) {
+fun NewsCard() {
     val context = LocalContext.current
-    val version = remember {
-        context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
+    val changed by StopStore.changed
+    var news by remember(changed) { mutableStateOf(Timetable.news(context)) }
+    if (news.isEmpty()) return
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(28.dp))
+            .padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        SectionTitle(stringResource(R.string.stops_changed))
+        news.forEach { Text(it) }
+        Button(
+            onClick = {
+                Timetable.newsRead(context)
+                news = emptyList()
+            }
+        ) {
+            Text(stringResource(R.string.got_it))
+        }
     }
+}
+
+@Composable
+fun WhatsNewScreen(onBack: () -> Unit) {
+    val context = LocalContext.current
+    val releases = remember { WhatsNew.load(context) }
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(24.dp)
+    ) {
+        TextButton(onClick = onBack) { Text(stringResource(R.string.back)) }
+        Text(
+            stringResource(R.string.whats_new),
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.Bold
+        )
+        releases.forEach { release ->
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    stringResource(R.string.version, release.version),
+                    fontSize = 22.sp, fontWeight = FontWeight.Black
+                )
+                Text(release.date, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                ChangeList(stringResource(R.string.added), release.added)
+                ChangeList(stringResource(R.string.fixed), release.fixed)
+            }
+        }
+    }
+}
+
+@Composable
+fun ChangeList(title: String, lines: List<String>) {
+    if (lines.isEmpty()) return
+    Text(title, modifier = Modifier.padding(top = 6.dp), fontWeight = FontWeight.Bold)
+    lines.forEach { line ->
+        Row {
+            Text("•", modifier = Modifier.width(20.dp))
+            Text(line, modifier = Modifier.weight(1f))
+        }
+    }
+}
+
+@Composable
+fun AboutScreen(
+    cities: List<String>, onUpdate: suspend () -> Set<String>?, onWhatsNew: () -> Unit, onBack: () -> Unit
+) {
+    val context = LocalContext.current
+    val version = remember { appVersion(context) }
+    val scope = rememberCoroutineScope()
+    var busy by remember { mutableStateOf(false) }
+    var answer by remember { mutableStateOf("") }
+    val upToDate = stringResource(R.string.up_to_date)
+    val updated = stringResource(R.string.updated)
+    val noAnswer = stringResource(R.string.no_answer)
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -887,13 +1005,47 @@ fun AboutScreen(onBack: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
         TextButton(onClick = onBack) { Text(stringResource(R.string.back)) }
-        Column {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
                 stringResource(R.string.app_name),
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold
             )
             Text(stringResource(R.string.version, version))
+            // Read again after each check.
+            val newer = remember(answer) { Timetable.newerApp(context) }
+            if (newer != null) {
+                Button(onClick = { openLink(context, DOWNLOAD) }) {
+                    Text(stringResource(R.string.new_version, newer))
+                }
+            }
+            OutlinedButton(onClick = onWhatsNew) { Text(stringResource(R.string.whats_new)) }
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            SectionTitle(stringResource(R.string.timetable))
+            val dates = remember(cities, answer) { cities.map { it to Timetable.date(context, it) } }
+            dates.forEach { (code, date) ->
+                Text(stringResource(R.string.timetable_date, stringResource(CITIES.first { it.first == code }.second), date))
+            }
+            OutlinedButton(
+                enabled = !busy,
+                onClick = {
+                    busy = true
+                    answer = ""
+                    scope.launch {
+                        val changed = onUpdate()
+                        answer = when {
+                            changed == null -> noAnswer
+                            changed.isEmpty() -> upToDate
+                            else -> updated
+                        }
+                        busy = false
+                    }
+                }
+            ) {
+                Text(stringResource(if (busy) R.string.checking else R.string.check_now))
+            }
+            if (answer.isNotEmpty()) Text(answer)
         }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             SectionTitle(stringResource(R.string.developer))

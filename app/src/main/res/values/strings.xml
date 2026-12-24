@@ -70,7 +70,7 @@
     <string name="no_place">The data has no position. The map uses the address, so the place can be wrong.</string>
     <string name="rough_place">The position on the map is rough.</string>
     <string name="place_not_found">Can\'t find this stop on the map</string>
-    <string name="source">Timetable: open data of the Ministry of Environment (CC BY 4.0) and of the cities, December 2026. Many positions: Yukaii/taiwan-garbage-truck-map on GitHub. Live trucks: New Taipei, Taichung, Tainan and Kaohsiung. The other trucks move by the timetable. Holiday changes are not included, and the truck can be late.</string>
+    <string name="source">Timetable: open data of the Ministry of Environment (CC BY 4.0) and of the cities. It updates by itself about once a week. Many positions: Yukaii/taiwan-garbage-truck-map on GitHub. Live trucks: New Taipei, Taichung, Tainan and Kaohsiung. The other trucks move by the timetable. Holiday changes are not included, and the truck can be late.</string>
     <string name="about">About</string>
     <string name="version">Version %1$s</string>
     <string name="developer">Developer</string>
@@ -129,4 +129,21 @@
     <string name="find_clothes_bin">Nearest bin for old clothes</string>
     <string name="bin_rough">The position in the data is wrong. The dot is only near: look for the address.</string>
     <string name="close_bins">Back to the garbage trucks</string>
+    <string name="channel_changes">Changes of my stops</string>
+    <string name="stops_changed">Your stop has changed</string>
+    <string name="stop_moved">%1$s: %2$s → %3$s</string>
+    <string name="stop_days">%1$s has new days. Garbage: %2$s. Recycling: %3$s</string>
+    <string name="stop_gone">%1$s is not in the new timetable. Choose another stop.</string>
+    <string name="got_it">Got it</string>
+    <string name="whats_new">What\'s new</string>
+    <string name="added">New</string>
+    <string name="fixed">Fixed</string>
+    <string name="new_version">Version %1$s is here</string>
+    <string name="timetable">Timetable</string>
+    <string name="timetable_date">%1$s: %2$s</string>
+    <string name="check_now">Check for updates</string>
+    <string name="checking">Checking…</string>
+    <string name="up_to_date">You have the newest timetable.</string>
+    <string name="updated">The timetable is up to date now.</string>
+    <string name="no_answer">No answer. Check your internet connection.</string>
 </resources>
