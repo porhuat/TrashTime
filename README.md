@@ -27,9 +27,10 @@ Free for personal use. Please download it only from this page.
 - A reminder 0 to 60 minutes before the truck comes
 - A 3D map with real streets that turns dark after sunset
 - Live trucks in New Taipei, Taichung, Tainan and Kaohsiung. In other places, trucks move by the timetable
+- **Take me there**: the map follows you, turns with your phone and shows the way on foot
 - A Home screen widget
 - English and Chinese
-- No account. Your stops stay on your phone
+- No account. Your stops and your position stay on your phone
 
 ## Good to know
 
@@ -37,6 +38,7 @@ Free for personal use. Please download it only from this page.
 - Changes on national holidays are not included, and trucks can be late. Check with your local cleaning team when it matters.
 - Some stops have no position in the data. The app looks up the address, so the place on the map can be wrong.
 - The map and the live trucks need the internet. The timetable and the reminders do not.
+- The way on foot uses the streets on the map. It can miss a closed path or a crossing, so look around when you walk.
 - The map comes from OpenFreeMap. Address search uses the geocoder of your phone, which is usually Google's.
 
 ## Requirements
@@ -62,6 +64,7 @@ You need this only if you want to read or change the code.
 | `StopStore.kt` | Reads the timetable and saves your choices |
 | `Reminders.kt` | Alarms and notifications |
 | `LiveTrucks.kt` | Reads where the trucks are now |
+| `Me.kt` | Your position and the way you face |
 | `Places.kt` | Finds the position of an address |
 | `Night.kt` | Sunrise and sunset |
 | `TrashWidget.kt` | The Home screen widget |

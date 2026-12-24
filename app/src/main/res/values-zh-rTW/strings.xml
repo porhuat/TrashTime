@@ -78,4 +78,11 @@
     <string name="license">版權</string>
     <string name="license_text">© 2026 吳部發（PorHuat），保留所有權利。\n個人使用免費。不得販售，也不得上架到 Google Play 或任何商店。</string>
     <string name="data">資料來源</string>
+    <string name="take_me">帶我去</string>
+    <string name="walk">步行約 %1$d 分 · %2$s</string>
+    <string name="straight">直線距離 %1$s</string>
+    <string name="kilometers">%1$.1f 公里</string>
+    <string name="on_foot">走路過去</string>
+    <string name="stop_guide">停止</string>
+    <string name="arrived">到了</string>
 </resources>

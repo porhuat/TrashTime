@@ -40,6 +40,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -84,8 +85,11 @@ import java.time.Duration
 import java.time.LocalDateTime
 
 private const val MAX_RESULTS = 100
+private const val MAX_WALK = 5000
+private const val ARRIVED = 20
 private val TruckYellow = Color(0xFFFFC72C)
 private val TruckInk = Color(0xFF221A00)
+private val WalkBlue = Color(0xFF1F6FE0)
 
 private val DayColors = lightColorScheme(
     primary = Color(0xFF25301F), onPrimary = Color(0xFFFFFDF6),
@@ -106,6 +110,7 @@ private val NightColors = darkColorScheme(
 
 class MainActivity : ComponentActivity() {
     private lateinit var map: TruckMap
+    private lateinit var me: Me
 
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(Language.apply(newBase))
@@ -115,6 +120,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         map = TruckMap(this)
+        me = Me(this, map)
         setContent { TrashTimeApp(map, ::switchLanguage) }
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.RESUMED) { followTrucks() }
@@ -148,10 +154,12 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         map.view.onResume()
+        me.start()
         Reminders.refresh(this)
     }
 
     override fun onPause() {
+        me.stop()
         map.view.onPause()
         super.onPause()
     }
@@ -279,15 +287,33 @@ fun MapScreen(
 
     val findMe = {
         locate(context) { found ->
-            if (found == null) Toast.makeText(context, noLocation, Toast.LENGTH_LONG).show()
-            else map.here(found.latitude, found.longitude)
+            if (found == null) {
+                map.guide(false)
+                Toast.makeText(context, noLocation, Toast.LENGTH_LONG).show()
+            } else {
+                map.here(found.latitude, found.longitude)
+                if (!map.guiding) map.showMe()
+            }
         }
     }
     val askLocation = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { granted ->
-        if (granted.values.any { it }) findMe()
-        else Toast.makeText(context, noLocation, Toast.LENGTH_LONG).show()
+        if (granted.values.any { it }) {
+            findMe()
+        } else {
+            map.guide(false)
+            Toast.makeText(context, noLocation, Toast.LENGTH_LONG).show()
+        }
+    }
+    val askAndFindMe = {
+        if (hasLocation(context)) findMe()
+        else askLocation.launch(
+            arrayOf(
+                Manifest.permission.ACCESS_FINE_LOCATION,
+                Manifest.permission.ACCESS_COARSE_LOCATION
+            )
+        )
     }
 
     // The first time, start at the saved stop.
@@ -327,21 +353,20 @@ fun MapScreen(
             horizontalAlignment = Alignment.End,
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            FloatingButton(stringResource(R.string.my_place), Modifier) {
-                if (hasLocation(context)) findMe()
-                else askLocation.launch(
-                    arrayOf(
-                        Manifest.permission.ACCESS_FINE_LOCATION,
-                        Manifest.permission.ACCESS_COARSE_LOCATION
-                    )
-                )
-            }
+            FloatingButton(stringResource(R.string.my_place), Modifier, askAndFindMe)
             Surface(
                 shape = RoundedCornerShape(24.dp),
                 shadowElevation = 6.dp,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                StopCard(map.chosen, settings, time, onToggle, onDetails)
+                StopCard(
+                    map, settings, time, onToggle, onDetails,
+                    onGuide = { stop ->
+                        if (map.chosen?.id != stop.id) map.choose(stop, move = false)
+                        map.guide(true)
+                        askAndFindMe()
+                    }
+                )
             }
         }
     }
@@ -390,13 +415,15 @@ fun LanguageName(text: String, selected: Boolean) {
 // Shows the stop tapped on the map, or else the next pickup of the saved stops.
 @Composable
 fun StopCard(
-    chosen: Stop?,
+    map: TruckMap,
     settings: Settings,
     time: LocalDateTime,
     onToggle: (Stop) -> Unit,
-    onDetails: () -> Unit
+    onDetails: () -> Unit,
+    onGuide: (Stop) -> Unit
 ) {
     val context = LocalContext.current
+    val chosen = map.chosen
     val next = remember(chosen, settings, time) {
         if (chosen != null) Schedule.upcoming(listOf(chosen), time, emptySet()).firstOrNull()
         else Schedule.upcoming(settings.stops, time, settings.skipped).firstOrNull()
@@ -434,6 +461,13 @@ fun StopCard(
             missingText(context, next.stop)?.let {
                 Text(it, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+            if (map.position(next.stop) != null) {
+                val walk = if (chosen != null) map.walk else null
+                WayRow(
+                    walk, map.guiding,
+                    onGo = { if (map.guiding) map.guide(false) else onGuide(next.stop) }
+                )
+            }
         }
         Row(
             modifier = Modifier.padding(top = 8.dp),
@@ -451,6 +485,35 @@ fun StopCard(
             }
         }
     }
+}
+
+// How far the stop is, and a button that shows the way there.
+@Composable
+fun WayRow(walk: Walk?, guiding: Boolean, onGo: () -> Unit) {
+    Row(modifier = Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            if (walk == null) stringResource(R.string.on_foot) else wayText(walk),
+            modifier = Modifier.weight(1f).padding(end = 8.dp)
+        )
+        if (walk == null || walk.meters < MAX_WALK) {
+            Button(
+                onClick = onGo,
+                colors = ButtonDefaults.buttonColors(containerColor = WalkBlue, contentColor = Color.White)
+            ) {
+                Text(stringResource(if (guiding) R.string.stop_guide else R.string.take_me))
+            }
+        }
+    }
+}
+
+@Composable
+fun wayText(walk: Walk): String {
+    if (walk.meters < ARRIVED) return stringResource(R.string.arrived)
+    val far = if (walk.meters < 1000) stringResource(R.string.meters, walk.meters / 10 * 10)
+    else stringResource(R.string.kilometers, walk.meters / 1000f)
+    // About 75 meters a minute.
+    return if (walk.streets) stringResource(R.string.walk, walk.meters / 75 + 1, far)
+    else stringResource(R.string.straight, far)
 }
 
 @Composable
@@ -893,16 +956,18 @@ private fun canNotify(context: Context): Boolean = Build.VERSION.SDK_INT < 33 ||
     context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) ==
     PackageManager.PERMISSION_GRANTED
 
-private fun hasLocation(context: Context): Boolean =
+fun hasLocation(context: Context): Boolean =
     context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) ==
         PackageManager.PERMISSION_GRANTED
+
+fun bestProvider(manager: LocationManager): String? = listOf(
+    LocationManager.FUSED_PROVIDER, LocationManager.NETWORK_PROVIDER, LocationManager.GPS_PROVIDER
+).firstOrNull { manager.allProviders.contains(it) && manager.isProviderEnabled(it) }
 
 // Asks the phone for one position. The position is used once and never saved.
 private fun locate(context: Context, onFound: (Location?) -> Unit) {
     val manager = context.getSystemService(LocationManager::class.java)
-    val provider = listOf(
-        LocationManager.FUSED_PROVIDER, LocationManager.NETWORK_PROVIDER, LocationManager.GPS_PROVIDER
-    ).firstOrNull { manager.allProviders.contains(it) && manager.isProviderEnabled(it) }
+    val provider = bestProvider(manager)
     if (provider == null) {
         onFound(null)
         return

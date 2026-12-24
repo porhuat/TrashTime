@@ -10,6 +10,11 @@ body{font:700 12px sans-serif;-webkit-tap-highlight-color:transparent}
 .night,.night #map{background:#1c4a47}
 .tag{padding:2px 7px;border-radius:7px;background:#25301f;color:#fffdf6;pointer-events:none}
 .tag.live{background:#17803d}
+/* The blue dot of the user. The light in front of it shows which way the phone faces. */
+.me{width:22px;height:22px;pointer-events:none}
+.me i{position:absolute;inset:0;border-radius:50%;background:#1f6fe0;border:3px solid #fff;box-sizing:border-box;box-shadow:0 1px 5px #0006}
+.me.faces::before{content:"";position:absolute;left:-29px;bottom:11px;width:80px;height:70px;
+  background:radial-gradient(circle at 50% 100%,#1f6fe0cc,#1f6fe000 70px);clip-path:polygon(50% 100%,8% 0,92% 0)}
 #offline{position:fixed;z-index:5;left:24px;right:24px;top:40%;text-align:center;font-size:16px;color:#25301f}
 .night #offline{color:#eef7f2}
 .maplibregl-ctrl-bottom-left{bottom:var(--bottom,0px)}

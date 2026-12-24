@@ -78,4 +78,11 @@
     <string name="license">License</string>
     <string name="license_text">© 2026 PorHuat. All rights reserved.\nFree for personal use. You may not sell this app or publish it on Google Play or any other app store.</string>
     <string name="data">Data</string>
+    <string name="take_me">Take me there</string>
+    <string name="walk">%1$d min walk · %2$s</string>
+    <string name="straight">%1$s in a straight line</string>
+    <string name="kilometers">%1$.1f km</string>
+    <string name="on_foot">On foot</string>
+    <string name="stop_guide">Stop</string>
+    <string name="arrived">You are here</string>
 </resources>

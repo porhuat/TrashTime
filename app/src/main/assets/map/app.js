@@ -1,7 +1,7 @@
 // The map page. The Android app calls App.set, App.go, App.choose and App.live.
-const DAY = {ground: '#e9e2cd', road: '#8f979b', path: '#d8cfb4', dash: '#ffffff', water: '#7fc4d8', park: '#bcd8a8', text: '#25301f', halo: '#fffdf6',
+const DAY = {ground: '#e9e2cd', road: '#8f979b', path: '#d8cfb4', dash: '#ffffff', water: '#7fc4d8', park: '#bcd8a8', text: '#25301f', halo: '#fffdf6', walk: '#1f6fe0',
   pin: '#fffdf6', walls: ['#f4a58a', '#f7d58b', '#9ecbd8', '#f3ede0', '#c7b4dc', '#e98f7c']};
-const NIGHT = {ground: '#1c4a47', road: '#0c2423', path: '#26595a', dash: '#4d807a', water: '#0f3d52', park: '#23685a', text: '#eef7f2', halo: '#0c2423',
+const NIGHT = {ground: '#1c4a47', road: '#0c2423', path: '#26595a', dash: '#4d807a', water: '#0f3d52', park: '#23685a', text: '#eef7f2', halo: '#0c2423', walk: '#8cc4ff',
   pin: '#2b6662', walls: ['#2f6f69', '#3b7d76', '#29605b', '#e0b867', '#356f7a', '#2a6460']};
 const TEXT = {
   zh: {live: '即時', guess: '推算', offline: '地圖需要網路。時間表和提醒不受影響。'},
@@ -10,6 +10,7 @@ const TEXT = {
 const ROADS = ['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'minor', 'service'];
 const LIVE_MOVE = 45000;   // ms that a live truck takes to reach its new place
 const MAX_TRUCKS = 12;
+const MAX_WALK = 5000;     // meters. Farther stops get no way on foot
 
 let lang = 'zh', night = false, saved = [], chosen = -1;
 let stops = [], indexOfId = new Map(), runs = new Map(), live = new Map(), roads = null, roadsAt = '';
@@ -30,6 +31,7 @@ function paints(C) {
     park: {'fill-color': C.park}, green: {'fill-color': C.park}, water: {'fill-color': C.water}, stream: {'line-color': C.water},
     path: {'line-color': C.path}, road: {'line-color': C.road}, dash: {'line-color': C.dash},
     houses: {'fill-extrusion-color': ['match', kind, 0, C.walls[0], 1, C.walls[1], 2, C.walls[2], 3, C.walls[3], 4, C.walls[4], C.walls[5]]},
+    walk: {'line-color': C.walk},
     dots: {'circle-color': C.text},
     names: {'text-color': C.text, 'text-halo-color': C.halo},
     pins: {'text-color': C.text}
@@ -66,6 +68,8 @@ function layers() {
       paint: {'line-color': '#ffc20e', 'line-width': ['interpolate', ['linear'], ['zoom'], 13, 3, 17, 8]}},
     omt('houses', 'fill-extrusion', 'building', {minzoom: 14.5, filter: ['!', ['has', 'hide_3d']],
       paint: {'fill-extrusion-height': height, 'fill-extrusion-base': ['min', ['coalesce', ['get', 'render_min_height'], 0], 40]}}),
+    {id: 'walk', type: 'line', source: 'walk', layout: {'line-cap': 'round', 'line-join': 'round'},
+      paint: {'line-width': 6, 'line-dasharray': [.1, 1.7]}},
     {id: 'dots', type: 'circle', source: 'stops', minzoom: 12, maxzoom: 14.5, paint: {'circle-radius': 2, 'circle-opacity': .5}},
     omt('names', 'symbol', 'transportation_name', {minzoom: 14, layout: {'symbol-placement': 'line', 'text-field': nameField(),
       'text-font': ['Noto Sans Regular'], 'text-size': 13}, paint: {'text-halo-width': 1.5}}),
@@ -111,7 +115,7 @@ const map = new maplibregl.Map({
     version: 8, glyphs: 'font://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
     sources: {
       omt: {type: 'vector', url: 'https://tiles.openfreemap.org/planet'},
-      stops: {type: 'geojson', data: empty}, route: {type: 'geojson', data: empty}
+      stops: {type: 'geojson', data: empty}, route: {type: 'geojson', data: empty}, walk: {type: 'geojson', data: empty}
     },
     layers: layers()
   }
@@ -225,16 +229,20 @@ function readRoads() {
   if (map.getZoom() < 14 || !map.areTilesLoaded()) return;
   const c = map.getCenter(), key = c.lng.toFixed(2) + ',' + c.lat.toFixed(2);
   if (key === roadsAt && roads) return;
-  const lines = [];
-  for (const f of map.querySourceFeatures('omt', {sourceLayer: 'transportation', filter: ['in', ['get', 'class'], ['literal', ROADS.slice(1)]]})) {
-    if (f.geometry.type === 'LineString') lines.push(f.geometry.coordinates);
-    else if (f.geometry.type === 'MultiLineString') lines.push(...f.geometry.coordinates);
+  const lines = [], paths = [];
+  for (const f of map.querySourceFeatures('omt', {sourceLayer: 'transportation', filter: ['in', ['get', 'class'], ['literal', [...ROADS.slice(1), 'path']]]})) {
+    const list = f.properties.class === 'path' ? paths : lines;
+    if (f.geometry.type === 'LineString') list.push(f.geometry.coordinates);
+    else if (f.geometry.type === 'MultiLineString') list.push(...f.geometry.coordinates);
   }
   if (!lines.length) return;
   roads = new Roads(lines, [c.lng, c.lat]);
   roadsAt = key;
   ways.clear();
+  walks = null;
+  walkLines = [...lines, ...paths];
   drawRoute();
+  drawWalk();
 }
 
 const ways = new Map();
@@ -338,10 +346,71 @@ function drawRoute() {
   source.setData({type: 'Feature', properties: {}, geometry: {type: 'MultiLineString', coordinates: parts}});
 }
 
+// The blue dots: the way on foot from the user to the chosen stop.
+// People can also use small paths, so this has its own set of streets.
+let me = null, walks = null, walkLines = [];
+
+function metersAlong(path) {
+  const flat = Math.cos(path[0][1] * Math.PI / 180);
+  let total = 0;
+  for (let i = 1; i < path.length; i++)
+    total += Math.hypot((path[i][0] - path[i - 1][0]) * flat * 111320, (path[i][1] - path[i - 1][1]) * 110574);
+  return total;
+}
+
+function chosenPlace() {
+  const stop = stops[chosen];
+  return stop && stop.at[1] ? stop.at : null;
+}
+
+function drawWalk() {
+  const source = map.getSource('walk'), to = chosenPlace();
+  if (!source) return;
+  let path = [], meters = -1, streets = false;
+  if (me && to) {
+    path = [me, to];
+    meters = metersAlong(path);
+    if (meters < 20) streets = true;
+    else if (meters < MAX_WALK) {
+      if (!walks && walkLines.length) walks = new Roads(walkLines, me);
+      const found = walks && walks.route(me, to);
+      if (found) {
+        path = [me, ...found, to];
+        meters = metersAlong(path);
+        streets = true;
+      }
+    } else path = [];
+  }
+  source.setData({type: 'Feature', properties: {}, geometry: {type: 'LineString', coordinates: path}});
+  if (window.Android && Android.walk) Android.walk(Math.round(meters), streets);
+}
+
+// While guiding, the map keeps the user in the middle and turns so that ahead is up.
+let guiding = false, lastCenter = null;
+
+function follow() {
+  if (!guiding || !me) return;
+  let bearing = App.turn;
+  if (bearing === undefined) bearing = map.getBearing();   // a phone without a compass
+  const off = Math.abs(((bearing - map.getBearing()) % 360 + 540) % 360 - 180);
+  if (lastCenter === me && off < 2) return;
+  lastCenter = me;
+  map.easeTo({center: me, bearing, zoom: 17.6, pitch: 55, offset: [0, 90], duration: 300, easing: t => t});
+}
+setInterval(follow, 260);
+
+function stopGuide() {
+  if (!guiding) return;
+  guiding = false;
+  if (window.Android && Android.stopGuide) Android.stopGuide();
+}
+
 function choose(i) {
   chosen = i;
+  if (i < 0) stopGuide();
   markPins();
   drawRoute();
+  drawWalk();
 }
 
 let before = 0;
@@ -368,6 +437,8 @@ map.once('style.load', async () => {
   setInterval(readRoads, 1500);
   requestAnimationFrame(frame);
 });
+map.on('dragstart', stopGuide);
+map.on('rotatestart', e => { if (e.originalEvent) stopGuide(); });
 map.on('click', e => {
   const near = 8, box = [[e.point.x - near, e.point.y - near], [e.point.x + near, e.point.y + near]];
   const hit = map.queryRenderedFeatures(box, {layers: ['chosen', 'mine', 'pins']})[0];
@@ -404,11 +475,36 @@ const App = {
   here(lat, lon) {
     if (!App.dot) {
       const el = document.createElement('div');
-      el.style.cssText = 'width:16px;height:16px;border-radius:50%;background:#1f6fe0;border:3px solid #fff;box-shadow:0 1px 5px #0006';
-      App.dot = new maplibregl.Marker({element: el});
+      el.className = 'me';
+      el.append(document.createElement('i'));
+      App.dot = new maplibregl.Marker({element: el, rotationAlignment: 'map', pitchAlignment: 'map'});
+      if (App.turn !== undefined) App.facing(App.turn);
     }
     App.dot.setLngLat([lon, lat]).addTo(map);
-    App.go(lat, lon);
+    const moved = !me || metersAlong([me, [lon, lat]]) > 4;
+    if (!moved) return;
+    me = [lon, lat];
+    drawWalk();
+  },
+  // Which way the phone faces, in degrees from north.
+  facing(degrees) {
+    App.turn = degrees;
+    if (!App.dot) return;
+    App.dot.setRotation(degrees);
+    App.dot.getElement().classList.add('faces');
+  },
+  guide(on) {
+    guiding = on;
+    lastCenter = null;
+    follow();
+  },
+  showMe() {
+    if (!me) return;
+    const to = chosenPlace();
+    if (to && metersAlong([me, to]) < 1500) {
+      const bounds = new maplibregl.LngLatBounds(me, me).extend(to);
+      map.fitBounds(bounds, {padding: 70, maxZoom: 17.5, bearing: map.getBearing(), animate: false});
+    } else App.go(me[1], me[0]);
   },
   async choose(id) {
     waitingFor = id;
@@ -424,6 +520,7 @@ const App = {
     if (!stop) return;
     stop.at = [lon, lat];
     showStops();
+    drawWalk();
   },
   // list: [[car, lat, lon]], the newest places of the trucks of one city.
   live(city, list) {

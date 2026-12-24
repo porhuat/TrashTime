@@ -18,6 +18,9 @@ import java.io.IOException
 
 private const val HOST = "appassets.androidplatform.net"
 
+// streets is false when no way along the streets was found. Then meters is a straight line.
+data class Walk(val meters: Int, val streets: Boolean)
+
 // The 3D map is a web page in assets/map. This class talks to it.
 @SuppressLint("SetJavaScriptEnabled")
 class TruckMap(private val activity: Activity) {
@@ -29,6 +32,17 @@ class TruckMap(private val activity: Activity) {
     @Volatile
     var inView: Set<String> = emptySet()
         private set
+
+    // How far it is on foot to the chosen stop. Null while the position is not known.
+    var walk by mutableStateOf<Walk?>(null)
+        private set
+
+    // While this is on, the map follows the user and turns with the phone.
+    var guiding by mutableStateOf(false)
+        private set
+
+    // Positions that were looked up from an address, by stop.
+    private var found by mutableStateOf(mapOf<String, Pair<Double, Double>>())
 
     val view = WebView(activity)
     private var ready = false
@@ -64,6 +78,20 @@ class TruckMap(private val activity: Activity) {
 
     fun here(lat: Double, lon: Double) = run("App.here($lat, $lon)")
 
+    // Moves the map to the user, and to the chosen stop too if it is near.
+    fun showMe() = run("App.showMe()")
+
+    fun guide(on: Boolean) {
+        guiding = on
+        view.keepScreenOn = on
+        run("App.guide($on)")
+    }
+
+    fun facing(degrees: Float) = run("App.facing($degrees)")
+
+    fun position(stop: Stop): Pair<Double, Double>? =
+        if (stop.hasPlace) Pair(stop.lat, stop.lon) else found[stop.id]
+
     fun live(city: String, trucks: List<LiveTruck>) = run(
         "App.live(" + JSONObject.quote(city) + "," +
             JSONArray(trucks.map { JSONArray(listOf(it.car, it.lat, it.lon)) }) + ")"
@@ -71,6 +99,7 @@ class TruckMap(private val activity: Activity) {
 
     // Puts a stop without a position on the map.
     fun place(stop: Stop, lat: Double, lon: Double) {
+        found = found + Pair(stop.id, Pair(lat, lon))
         run("App.place(" + JSONObject.quote(stop.id) + ", $lat, $lon)")
         run("App.go($lat, $lon)")
     }
@@ -84,6 +113,17 @@ class TruckMap(private val activity: Activity) {
         @JavascriptInterface
         fun pick(line: String) {
             activity.runOnUiThread { chosen = Stop.fromLine(line) }
+        }
+
+        // The user moved the map by hand, or closed the stop.
+        @JavascriptInterface
+        fun stopGuide() {
+            activity.runOnUiThread { guide(false) }
+        }
+
+        @JavascriptInterface
+        fun walk(meters: Int, streets: Boolean) {
+            activity.runOnUiThread { walk = if (meters < 0) null else Walk(meters, streets) }
         }
 
         @JavascriptInterface
