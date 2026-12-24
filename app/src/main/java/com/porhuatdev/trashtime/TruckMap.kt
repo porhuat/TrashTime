@@ -18,6 +18,16 @@ import java.io.IOException
 
 private const val HOST = "appassets.androidplatform.net"
 
+// A bin for old clothes. isRough: the position in the data was wrong, so it is only near.
+data class ClothesBin(val address: String, val district: String, val owner: String, val isRough: Boolean) {
+    companion object {
+        fun fromLine(line: String): ClothesBin? {
+            val f = line.split('\t')
+            return if (f.size < 7) null else ClothesBin(f[0], f[1], f[2], f[6] == "~")
+        }
+    }
+}
+
 // streets is false when no way along the streets was found. Then meters is a straight line.
 data class Walk(val meters: Int, val streets: Boolean)
 
@@ -28,6 +38,10 @@ class TruckMap(private val activity: Activity) {
     var chosen by mutableStateOf<Stop?>(null)
         private set
 
+    // The stop nearest to the user, or to the middle of the map.
+    var nearest by mutableStateOf<Stop?>(null)
+        private set
+
     // The cities that the map shows now.
     @Volatile
     var inView: Set<String> = emptySet()
@@ -35,6 +49,10 @@ class TruckMap(private val activity: Activity) {
 
     // How far it is on foot to the chosen stop. Null while the position is not known.
     var walk by mutableStateOf<Walk?>(null)
+        private set
+
+    // The map shows the bins for old clothes, and this is the chosen one.
+    var clothesBin by mutableStateOf<ClothesBin?>(null)
         private set
 
     // While this is on, the map follows the user and turns with the phone.
@@ -71,6 +89,7 @@ class TruckMap(private val activity: Activity) {
     )
 
     fun choose(stop: Stop?, move: Boolean) {
+        if (clothesBin != null) showClothesBins(false)
         chosen = stop
         run("App.choose(" + JSONObject.quote(stop?.id ?: "") + ")")
         if (stop != null && stop.hasPlace && move) run("App.go(${stop.lat}, ${stop.lon})")
@@ -80,6 +99,15 @@ class TruckMap(private val activity: Activity) {
 
     // Moves the map to the user, and to the chosen stop too if it is near.
     fun showMe() = run("App.showMe()")
+
+    // Shows the bins for old clothes and picks the nearest one, or hides them.
+    fun showClothesBins(on: Boolean) {
+        if (!on) {
+            clothesBin = null
+            guide(false)
+        }
+        run("App.bins($on)")
+    }
 
     fun guide(on: Boolean) {
         guiding = on
@@ -115,10 +143,20 @@ class TruckMap(private val activity: Activity) {
             activity.runOnUiThread { chosen = Stop.fromLine(line) }
         }
 
+        @JavascriptInterface
+        fun bin(line: String) {
+            activity.runOnUiThread { clothesBin = ClothesBin.fromLine(line) }
+        }
+
         // The user moved the map by hand, or closed the stop.
         @JavascriptInterface
         fun stopGuide() {
             activity.runOnUiThread { guide(false) }
+        }
+
+        @JavascriptInterface
+        fun nearest(line: String) {
+            activity.runOnUiThread { nearest = Stop.fromLine(line) }
         }
 
         @JavascriptInterface

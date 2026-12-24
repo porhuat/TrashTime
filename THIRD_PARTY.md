@@ -12,6 +12,10 @@ Changed for this app: the data was combined, cleaned and put into one format.
 | [Taipei](https://data.gov.tw/dataset/136515), [New Taipei](https://data.gov.tw/dataset/125664), [Yilan](https://data.gov.tw/dataset/128901), [Taichung](https://data.gov.tw/dataset/84004), [Tainan](https://data.tainan.gov.tw/DataSet/Detail/57aaa860-bb03-43c2-a797-73971d6cc73d), [Kaohsiung](https://data.gov.tw/dataset/107047) | The city and county governments | [Open Government Data License, version 1.0](https://data.gov.tw/license) |
 | [Keelung](https://green-cycle.klcg.gov.tw/), [Taoyuan](https://route.tyoem.gov.tw/), [Hsinchu City](https://7966.hccg.gov.tw/) | The city governments | See each site |
 
+## Bins for old clothes
+
+[Taipei](https://data.gov.tw/dataset/147163), Department of Environmental Protection, Taipei City Government, list of 25 November 2026, under the Open Government Data License, version 1.0. Changed for this app: about 130 wrong positions were replaced with the middle of the village.
+
 ## Live trucks
 
 [New Taipei](https://data.gov.tw/dataset/122972), [Taichung](https://data.gov.tw/dataset/83558), [Tainan](https://data.gov.tw/dataset/136310) and [Kaohsiung](https://data.gov.tw/dataset/138256), under the Open Government Data License, version 1.0.

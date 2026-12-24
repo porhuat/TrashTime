@@ -77,7 +77,11 @@ function layers() {
     {id: 'mine', type: 'symbol', source: 'stops', minzoom: 12, filter: ['boolean', false], paint: {'text-color': '#2a2100'},
       layout: {...pinText, 'icon-image': 'pin-yellow', 'text-size': 17, 'text-allow-overlap': true, 'icon-allow-overlap': true}},
     {id: 'chosen', type: 'symbol', source: 'stops', filter: ['boolean', false], paint: {'text-color': '#2a2100'},
-      layout: {...pinText, 'icon-image': 'pin-yellow', 'text-size': 21, 'text-allow-overlap': true, 'icon-allow-overlap': true}}
+      layout: {...pinText, 'icon-image': 'pin-yellow', 'text-size': 21, 'text-allow-overlap': true, 'icon-allow-overlap': true}},
+    {id: 'bins', type: 'circle', source: 'bins', layout: {visibility: 'none'}, paint: {'circle-color': '#d9621e',
+      'circle-stroke-color': '#ffffff', 'circle-stroke-width': 3, 'circle-radius': ['interpolate', ['linear'], ['zoom'], 11, 3, 15, 9, 17, 12]}},
+    {id: 'bin', type: 'circle', source: 'bins', filter: ['boolean', false], layout: {visibility: 'none'},
+      paint: {'circle-color': '#d9621e', 'circle-stroke-color': '#ffc20e', 'circle-stroke-width': 6, 'circle-radius': 16}}
   ];
   const colors = paints(night ? NIGHT : DAY);
   return list.map(l => ({...l, paint: {...l.paint, ...colors[l.id]}}));
@@ -115,7 +119,7 @@ const map = new maplibregl.Map({
     version: 8, glyphs: 'font://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
     sources: {
       omt: {type: 'vector', url: 'https://tiles.openfreemap.org/planet'},
-      stops: {type: 'geojson', data: empty}, route: {type: 'geojson', data: empty}, walk: {type: 'geojson', data: empty}
+      stops: {type: 'geojson', data: empty}, route: {type: 'geojson', data: empty}, walk: {type: 'geojson', data: empty}, bins: {type: 'geojson', data: empty}
     },
     layers: layers()
   }
@@ -197,6 +201,7 @@ function showStops() {
   }))});
   runsDay = 0;
   findSaved();
+  lookForNearest();
 }
 
 function findSaved() {
@@ -210,6 +215,24 @@ function lookAround() {
     c.south < b.getNorth() && c.north > b.getSouth() && c.west < b.getEast() && c.east > b.getWest());
   seen.forEach(c => loadCity(c.code));
   if (window.Android) Android.cities(seen.map(c => c.code).join(''));
+  lookForNearest();
+}
+
+// Tells the app which stop is the nearest to the user, or to the middle of the map.
+let nearestTimer = 0;
+function lookForNearest() {
+  clearTimeout(nearestTimer);
+  nearestTimer = setTimeout(() => {
+    const c = map.getCenter(), b = map.getBounds();
+    const from = me && b.contains(me) ? me : [c.lng, c.lat];
+    const flat = Math.cos(from[1] * Math.PI / 180);
+    let best = null, least = .03;   // about 3 km
+    for (const s of stops) if (s.at[1]) {
+      const d = Math.hypot((s.at[0] - from[0]) * flat, s.at[1] - from[1]);
+      if (d < least) { least = d; best = s; }
+    }
+    if (window.Android && Android.nearest) Android.nearest(best ? best.line : '');
+  }, 400);
 }
 
 // The stops of each truck today, in order of time.
@@ -300,7 +323,7 @@ function moveTrucks(step) {
   const now = clock();
   buildRuns(now.bit);
   const wanted = new Map();
-  if (map.getZoom() >= 13.5) {
+  if (map.getZoom() >= 13.5 && !binsOn) {
     const box = map.getBounds(), c = map.getCenter();
     const far = t => Math.hypot(t.from[0] - c.lng, t.from[1] - c.lat);
     [...guessedTrucks(now.minutes), ...liveTrucks()]
@@ -359,6 +382,7 @@ function metersAlong(path) {
 }
 
 function chosenPlace() {
+  if (binsOn) return bins[bin] ? bins[bin].at : null;
   const stop = stops[chosen];
   return stop && stop.at[1] ? stop.at : null;
 }
@@ -383,6 +407,35 @@ function drawWalk() {
   }
   source.setData({type: 'Feature', properties: {}, geometry: {type: 'LineString', coordinates: path}});
   if (window.Android && Android.walk) Android.walk(Math.round(meters), streets);
+}
+
+// The bins for old clothes. While they are on the map, the garbage stops are not.
+let bins = [], bin = -1, binsOn = false;
+
+async function showBins(on) {
+  if (on && !bins.length) {
+    const lines = (await (await fetch('../clothes.tsv')).text()).split('\n').filter(Boolean);
+    bins = lines.map(line => { const f = line.split('\t'); return {line, at: [+f[5], +f[4]]}; });
+    map.getSource('bins').setData({type: 'FeatureCollection', features: bins.map((b, i) => ({
+      type: 'Feature', geometry: {type: 'Point', coordinates: b.at}, properties: {i}}))});
+  }
+  binsOn = on;
+  for (const id of ['bins', 'bin']) map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
+  for (const id of ['dots', 'pins', 'mine', 'chosen', 'route']) map.setLayoutProperty(id, 'visibility', on ? 'none' : 'visible');
+  if (!on) { chooseBin(-1); return; }
+  const c = map.getCenter(), from = me || [c.lng, c.lat];
+  let best = -1, least = Infinity;
+  bins.forEach((b, i) => { const d = metersAlong([from, b.at]); if (d < least) { least = d; best = i; } });
+  chooseBin(best);
+  // Show the user and the bin together, or only the bin when it is far.
+  if (me && least < 1500) App.showMe(); else App.go(bins[best].at[1], bins[best].at[0]);
+}
+
+function chooseBin(i) {
+  bin = i;
+  map.setFilter('bin', ['==', ['get', 'i'], i]);
+  drawWalk();
+  if (binsOn && window.Android && Android.bin) Android.bin(bins[i] ? bins[i].line : '');
 }
 
 // While guiding, the map keeps the user in the middle and turns so that ahead is up.
@@ -441,6 +494,11 @@ map.on('dragstart', stopGuide);
 map.on('rotatestart', e => { if (e.originalEvent) stopGuide(); });
 map.on('click', e => {
   const near = 8, box = [[e.point.x - near, e.point.y - near], [e.point.x + near, e.point.y + near]];
+  if (binsOn) {
+    const tapped = map.queryRenderedFeatures(box, {layers: ['bin', 'bins']})[0];
+    if (tapped) chooseBin(tapped.properties.i);
+    return;
+  }
   const hit = map.queryRenderedFeatures(box, {layers: ['chosen', 'mine', 'pins']})[0];
   choose(hit ? hit.properties.i : -1);
   if (window.Android) Android.pick(hit ? stops[hit.properties.i].line : '');
@@ -485,6 +543,7 @@ const App = {
     if (!moved) return;
     me = [lon, lat];
     drawWalk();
+    lookForNearest();
   },
   // Which way the phone faces, in degrees from north.
   facing(degrees) {
@@ -493,6 +552,7 @@ const App = {
     App.dot.setRotation(degrees);
     App.dot.getElement().classList.add('faces');
   },
+  bins(on) { if (map.getLayer('bins')) showBins(on); else map.once('load', () => showBins(on)); },
   guide(on) {
     guiding = on;
     lastCenter = null;

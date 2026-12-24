@@ -1,0 +1,293 @@
+S	寶特瓶	PET bottle	倒空、沖一下再回收。	Empty and rinse it first.	水瓶 飲料瓶 塑膠瓶 plastic bottle water			L
+S	塑膠瓶	Plastic bottle	倒空、沖一下再回收。	Empty and rinse it first.	洗髮精 沐浴乳 洗碗精 牛奶瓶 養樂多 shampoo			L
+S	手搖飲料杯	Bubble tea cup	倒空、沖一下。封膜和吸管丟一般垃圾。	Empty and rinse. The film and the straw are garbage.	奶茶杯 珍奶 飲料杯 塑膠杯 boba milk tea plastic cup			L
+G	飲料封膜	Drink cup film			杯膜 封口膜			
+G	吸管	Straw			塑膠吸管 紙吸管			
+K	珍珠、椰果	Boba and jelly	瀝乾水分。分生熟的縣市算熟廚餘。	Drain it. Where raw and cooked are apart, it is cooked.	粉圓 配料 pearls			
+S	紙杯	Paper cup	倒空、沖一下，跟一般紙類分開。	Empty and rinse. Keep it apart from other paper.	咖啡杯 杯子 coffee cup			C
+S	紙便當盒	Paper lunch box	倒空、沖一下，跟一般紙類分開。	Empty and rinse. Keep it apart from other paper.	便當 餐盒 紙餐盒 bento			C
+S	紙碗	Paper bowl	倒空、沖一下，跟一般紙類分開。	Empty and rinse. Keep it apart from other paper.	泡麵碗 湯碗 紙盤 noodle bowl plate			C
+S	塑膠便當盒	Plastic food box	倒空、沖一下再回收。	Empty and rinse it first.	塑膠餐盒 塑膠盒 微波盒 plastic container			L
+S	塑膠刀叉湯匙	Plastic cutlery	倒空、沖一下再回收。	Empty and rinse it first.	免洗湯匙 叉子 spoon fork			L
+G	免洗筷	Wooden chopsticks			竹筷 筷子 牙籤 竹籤 skewer toothpick			
+S	優格杯、布丁杯	Yogurt or pudding cup	倒空、沖一下再回收。	Empty and rinse it first.	果凍 jelly			L
+S	鋁箔包	Drink carton	倒空、沖一下再回收。	Empty and rinse it first.	豆漿 果汁 利樂包 juice box			C
+S	牛奶紙盒	Milk carton	倒空、沖一下再回收。	Empty and rinse it first.	鮮奶 紙盒 屋頂包			C
+S	鋁罐	Aluminum can	倒空、沖一下再回收。	Empty and rinse it first.	可樂罐 啤酒罐 易開罐 beer soda			M
+S	鐵罐	Steel can	倒空、沖一下再回收。	Empty and rinse it first.	罐頭 奶粉罐 tin			M
+S	鋁箔紙	Aluminum foil	要乾淨。沾滿油的丟一般垃圾。	Only if clean. If it is oily, it is garbage.	錫箔紙 烤盤 tray			M
+S	玻璃瓶	Glass bottle	倒空、沖一下再回收。	Empty and rinse it first.	酒瓶 醬油瓶 果醬 jar wine			G
+S	瓶蓋	Bottle cap			蓋子 lid			L
+C	破玻璃杯	Broken glass	用報紙包好，寫上「小心」。	Wrap it well and write "careful" on it.	碎玻璃 玻璃杯 杯子			
+X	強化玻璃	Tempered glass	算裝潢廢棄物，請施工的廠商處理。	It counts as building waste. Ask the builder or a waste company.	擋風玻璃 玻璃門 window			
+G	鏡子	Mirror	用報紙包好。有些縣市可以回收，先問清潔隊。	Wrap it well. Some places recycle it: ask the crew.				
+C	陶瓷碗盤	Ceramic dishes	不能回收也不能燒。包好、寫上「小心」，交給回收車。	It can not be recycled or burned. Wrap it, mark it and hand it to the recycling crew.	碗 盤子 杯子 馬克杯 花瓶 瓷器 mug plate bowl	H=G		
+S	保麗龍	Styrofoam	要乾淨，撕掉膠帶。髒的丟一般垃圾。	Only if clean, without tape. Dirty foam is garbage.	泡棉盒 保麗龍箱 蛋糕盒 foam box			S
+F	乾淨塑膠袋	Clean plastic bag	要乾淨、乾的。沾到油或食物就丟一般垃圾。	Only if clean and dry. With oil or food on it, it is garbage.	購物袋 垃圾袋 麵包袋 夾鏈袋 bag ziploc			B
+G	髒塑膠袋	Dirty plastic bag			油膩 湯袋			
+F	氣泡紙	Bubble wrap	要乾淨、乾的。沾到油或食物就丟一般垃圾。	Only if clean and dry. With oil or food on it, it is garbage.	泡泡紙 氣泡布			B
+G	保鮮膜	Cling film			塑膠膜 plastic wrap			
+G	零食包裝	Snack bag	內層有鋁箔，不能回收。	It has a metal layer inside, so it can not be recycled.	洋芋片 餅乾袋 泡麵袋 咖啡包 chips			
+G	調味包	Sauce packet			醬包 番茄醬			
+S	補充包	Refill pouch	有回收標誌的才收。沖乾淨。	Only with a recycling mark. Rinse it.	洗衣精補充包			L
+F	紙箱	Cardboard box	拆平、綁好，撕掉膠帶。	Flatten and tie together. Remove the tape.	瓦楞紙 箱子 宅配 包裹 carton parcel			P
+F	報紙	Newspaper						P
+F	書	Book	拆掉塑膠封面和線圈。	Remove plastic covers and coils.	課本 雜誌 筆記本 magazine notebook			P
+F	影印紙	Printer paper			考卷 A4 白紙 紙 paper			P
+F	傳單	Flyer			DM 廣告單 型錄			P
+F	信封	Envelope	撕掉塑膠透明窗。	Remove the plastic window.	紅包袋 帳單			P
+F	紙袋	Paper bag	拆掉提繩。有塑膠膜的丟一般垃圾。	Remove the handles. With a plastic layer, it is garbage.	提袋			P
+F	月曆	Calendar	拆掉塑膠封面和線圈。	Remove plastic covers and coils.	日曆			P
+F	衛生紙捲筒	Toilet paper roll			捲筒 紙筒 tube			P
+F	紙蛋盒	Paper egg carton			蛋盒			P
+F	披薩盒	Pizza box	沾到油的部分剪下來，丟一般垃圾。	Cut off the oily part. That is garbage.	比薩 pizza			P
+G	發票	Receipt	感熱紙不能回收。	Thermal paper can not be recycled.	收據 明細 感熱紙 invoice			
+G	貼紙	Sticker			便利貼背膠 膠帶 tape label			
+G	照片	Photo			相片			
+G	衛生紙	Toilet paper			面紙 餐巾紙 紙巾 擦手紙 tissue napkin			
+G	濕紙巾	Wet wipe			濕巾			
+G	尿布	Diaper			紙尿褲 尿片			
+G	衛生棉	Sanitary pad			棉條 護墊 tampon			
+G	口罩	Face mask			mask			
+G	棉花棒	Cotton swab			化妝棉			
+G	面膜	Sheet mask						
+G	OK 繃	Bandage			紗布 繃帶 plaster			
+G	保險套	Condom						
+G	牙刷	Toothbrush						
+G	牙線	Dental floss			牙線棒			
+G	頭髮	Hair			毛髮 貓毛 狗毛			
+G	灰塵	Dust			吸塵器 集塵袋			
+G	菸蒂	Cigarette butt	先泡水，確定完全熄滅、冷掉。	Soak it in water first. It must be out and cold.	香菸 煙蒂			
+G	口香糖	Chewing gum			gum			
+G	貓砂	Cat litter						
+G	寵物便便	Pet poo			狗大便 狗便 dog cat			
+G	暖暖包	Hand warmer	等它完全冷掉。	Wait until it is cold.				
+G	乾燥劑	Drying packet			除濕包 silica gel			
+G	保冷劑	Ice pack			冰袋 冰寶			
+G	蠟燭	Candle			candle wax			
+G	打火機	Lighter	把瓦斯用完再丟。	Use up the gas first.				
+G	原子筆	Pen	多種材質黏在一起，不能回收。	Mixed materials can not be recycled.	筆 鉛筆 螢光筆 pencil marker			
+G	橡皮擦	Eraser						
+G	雨傘	Umbrella	臺北市可以直接交給清潔隊，不用裝垃圾袋。	In Taipei, hand it to the crew without a bag.	傘	T=C		
+G	雨衣	Raincoat						
+G	鞋子	Shoes	還能用的可以捐出去。	If it still works, you can donate it.	球鞋 拖鞋 sneakers slippers			
+G	包包	Bag or backpack	還能用的可以捐出去。	If it still works, you can donate it.	背包 書包 皮包 purse			
+G	安全帽	Helmet	多種材質黏在一起，不能回收。	Mixed materials can not be recycled.				
+G	行李箱	Suitcase	太大裝不進垃圾袋的，先問清潔隊。	Ask the crew first if it does not fit in a bag.	luggage			
+G	玩具	Toy	有電池的先拿出電池。單一塑膠的有些縣市可以回收。	Take out the batteries. Some places recycle toys of one plastic.	積木 公仔			
+F	舊衣服	Old clothes	洗乾淨、保持乾燥，綁好。	Clean, dry and tied together.	衣服 褲子 外套 裙子 T恤 shirt pants coat			T
+G	內衣褲、襪子	Underwear and socks			內褲 胸罩 bra			
+G	毛巾	Towel			浴巾 抹布 床單 rag sheet			
+G	枕頭	Pillow			抱枕			
+G	棉被	Quilt	太大裝不進垃圾袋的，先問清潔隊。	Ask the crew first if it does not fit in a bag.	被子 blanket duvet			
+G	娃娃	Plush toy			布偶 玩偶 絨毛			
+G	窗簾	Curtain						
+C	乾電池	Battery	集中裝一袋。也可以拿去超商。	Collect them in one bag. Convenience stores take them too.	電池 三號電池 水銀電池 鈕扣電池 AA AAA			
+C	行動電源	Power bank	千萬不要丟垃圾車，會起火。電極貼上膠帶。也可以拿去超商或通訊行。	Never put it in the garbage truck: it can catch fire. Tape the contacts. Some shops take it too.	鋰電池 充電電池 lithium			
+C	燈管	Fluorescent tube	用原包裝或報紙包好，不要打破。	Wrap it so it does not break.	日光燈			
+C	燈泡	Light bulb	用原包裝或報紙包好，不要打破。	Wrap it so it does not break.	燈 lamp			
+C	光碟片	CD or DVD			光碟 CD DVD disc			
+C	水銀溫度計	Mercury thermometer	不要打破。包好再交給清潔隊。	Do not break it. Wrap it and hand it to the crew.	體溫計 水銀			
+S	手機	Phone	先刪掉資料、拿出記憶卡。	Erase your data and take out the cards.	平板 phone tablet			E
+S	充電線	Charging cable			電線 傳輸線 充電器 耳機 cable charger earphones			E
+S	電腦	Computer			筆電 主機 鍵盤 螢幕 laptop keyboard monitor			E
+S	印表機	Printer						E
+S	墨水匣、碳粉匣	Ink or toner cartridge			墨水 碳粉			E
+S	電風扇	Electric fan			風扇			E
+S	吹風機	Hair dryer						E
+S	電鍋	Rice cooker						E
+S	微波爐	Microwave						E
+S	快煮壺	Electric kettle			熱水瓶 果汁機 blender			E
+C	電子煙	E-cigarette	千萬不要丟垃圾車，會起火。電極貼上膠帶。也可以拿去超商或通訊行。	Never put it in the garbage truck: it can catch fire. Tape the contacts. Some shops take it too.	vape			
+X	冰箱	Fridge	買新的可以請店家收走舊的，或跟清潔隊預約。	The shop can take it when you buy a new one, or book a pickup.	refrigerator			
+X	洗衣機	Washing machine	買新的可以請店家收走舊的，或跟清潔隊預約。	The shop can take it when you buy a new one, or book a pickup.				
+X	電視	TV	買新的可以請店家收走舊的，或跟清潔隊預約。	The shop can take it when you buy a new one, or book a pickup.	電視機 television			
+X	冷氣	Air conditioner	買新的可以請店家收走舊的，或跟清潔隊預約。	The shop can take it when you buy a new one, or book a pickup.	冷氣機 AC			
+X	沙發	Sofa	太大件，先打電話跟清潔隊預約。	Too big. Call the cleaning team to book a pickup.	couch			
+X	床墊	Mattress	太大件，先打電話跟清潔隊預約。	Too big. Call the cleaning team to book a pickup.	床			
+X	桌椅、櫃子	Table, chair or cabinet	太大件，先打電話跟清潔隊預約。	Too big. Call the cleaning team to book a pickup.	桌子 椅子 衣櫃 書櫃 家具 furniture desk shelf			
+X	腳踏車	Bicycle	太大件，先打電話跟清潔隊預約。	Too big. Call the cleaning team to book a pickup.	自行車 bike			
+C	輪胎	Tire	也可以請換輪胎的店家收。	The tire shop can take it too.	機車輪胎 tyre			
+S	鍋子	Pot or pan			平底鍋 不沾鍋 鐵鍋 frying pan			M
+S	菜刀、剪刀	Knife or scissors	刀口用紙板包好。	Cover the blade with cardboard.	刀子 美工刀			M
+G	刮鬍刀片	Razor blade	刀口用紙板包好。	Cover the blade with cardboard.	刮鬍刀			
+S	保溫瓶	Thermos			保溫杯 不鏽鋼 steel bottle			M
+S	衣架	Clothes hanger						L
+S	鑰匙	Key			鎖頭 lock			M
+S	噴霧罐	Spray can	要完全用完。不要刺破。	Use it up completely. Do not pierce it.	髮膠 噴漆 殺蟲劑 aerosol insecticide			M
+S	卡式瓦斯罐	Camping gas can	要完全用完。不要刺破。	Use it up completely. Do not pierce it.	瓦斯罐 卡式爐			M
+X	瓦斯桶	Gas cylinder	交回原本買的店家，不能上垃圾車。	Take it back to the seller. It can not go on the truck.	鋼瓶			
+X	滅火器	Fire extinguisher	交回原本買的店家，不能上垃圾車。	Take it back to the seller. It can not go on the truck.				
+S	油漆桶	Paint can	要完全用完、乾掉。	It must be empty and dry.	油漆			M
+G	仙女棒、鞭炮	Sparklers and firecrackers	先泡水，確定完全熄滅、冷掉。	Soak it in water first. It must be out and cold.	煙火 爆竹 fireworks			
+G	金紙灰、香灰	Incense or paper ash	先泡水，確定完全熄滅、冷掉。	Soak it in water first. It must be out and cold.	香 灰燼 木炭 charcoal			
+G	吃剩的藥	Leftover medicine	先問藥局或醫院能不能收。不要倒進馬桶。	Ask a pharmacy or hospital if they take it. Do not flush it.	藥 藥物 藥品 過期藥 藥丸 藥粉 膠囊 感冒藥 止痛藥 保健食品 維他命 medicine pills drugs vitamins			
+G	藥水、糖漿	Liquid medicine	先問藥局能不能收。不行就倒進裝紙巾的袋子，綁緊再丟。不要倒水槽。	Ask a pharmacy first. If not, pour it on paper in a bag and tie it. Not down the drain.	眼藥水 咳嗽糖漿 syrup eye drops			
+G	藥膏、貼布	Ointment or patch			軟膏 痠痛貼布 撒隆巴斯 cream			
+F	藥袋、藥盒	Medicine bag or box	先塗掉名字和個人資料。	Cover your name and personal data first.				P
+G	藥的鋁箔片	Pill blister pack	多種材質黏在一起，不能回收。	Mixed materials can not be recycled.	藥片包裝 藥排 blister			
+X	針頭	Needle	放進硬的瓶子蓋緊，拿去醫院或診所。不要丟垃圾車，會刺傷人。	Close it in a hard bottle and take it to a clinic. In the garbage it can hurt the crew.	針筒 注射 胰島素 syringe insulin			
+K	剩飯剩菜	Leftovers	瀝乾水分。分生熟的縣市算熟廚餘。	Drain it. Where raw and cooked are apart, it is cooked.	廚餘 飯 麵 菜 便當菜 rice noodles			
+K	熟肉	Cooked meat	骨頭先拿掉、瀝乾。分生熟的縣市算熟廚餘。	Take out the bones and drain it. Where raw and cooked are apart, it is cooked.	肉 雞肉 豬肉 chicken pork			
+G	生肉	Raw meat	2026 年起全台都不收當廚餘，因為要防非洲豬瘟。包緊再丟。	From 2026 no place takes it as food scraps, because of swine fever. Wrap it tightly.	冷凍肉 內臟 絞肉 raw chicken pork			
+K	剩湯	Leftover soup	只丟料，湯先濾掉。	Only the solid part. Drain the soup.	湯 湯汁			
+K	麵包、蛋糕	Bread or cake	拿掉包裝、瀝乾。	Remove the packaging and drain it.	吐司 餅乾 cookies toast			
+K	過期食品	Expired food	拿掉包裝、瀝乾。	Remove the packaging and drain it.	罐頭 冷凍食品 expired			
+K	豆腐	Tofu	瀝乾水分。分生熟的縣市算熟廚餘。	Drain it. Where raw and cooked are apart, it is cooked.	豆漿渣 豆渣			
+K	菜葉	Vegetable scraps	瀝乾水分。分生熟的縣市算生廚餘。	Drain it. Where raw and cooked are apart, it is raw.	青菜 高麗菜 菜梗 vegetable			
+K	果皮	Fruit peel	瀝乾水分。分生熟的縣市算生廚餘。	Drain it. Where raw and cooked are apart, it is raw.	香蕉皮 橘子皮 西瓜皮 水果 banana orange watermelon			
+K	果核	Fruit pit	太大太硬的，先問清潔隊。	Ask the crew first if it is big and hard.	芒果籽 酪梨籽 龍眼籽 籽 seed avocado mango			
+G	榴槤殼、甘蔗皮、椰子殼	Durian, sugarcane or coconut shell	各縣市不同。先剪成小塊。	It depends on the city. Cut it into small pieces.	榴槤 甘蔗 椰子 durian coconut	T=C,N=K,E=K		
+K	蛋殼	Eggshell	沖一下比較不臭。各縣市不同。	Rinse it so it does not smell. It depends on the city.	雞蛋殼 蛋 egg	B=G,C=G,Y=G,V=G		
+K	茶葉渣	Tea leaves	茶包袋拆掉，丟一般垃圾。瀝乾。	Take the leaves out of the bag. The bag is garbage. Drain them.	茶包 茶葉 teabag			
+K	咖啡渣	Coffee grounds	濾紙和掛耳丟一般垃圾。瀝乾。	The filter is garbage. Drain the coffee.	濾掛 咖啡			
+K	中藥渣	Herbal medicine dregs	瀝乾水分。分生熟的縣市算生廚餘。	Drain it. Where raw and cooked are apart, it is raw.	中藥			
+G	雞骨頭	Chicken bones	多數縣市不收骨頭當廚餘。	Most places do not take bones as food scraps.	骨頭 小骨頭 bone	E=K,P=K		
+G	大骨	Big bones	多數縣市不收骨頭當廚餘。	Most places do not take bones as food scraps.	豬骨 牛骨 排骨 骨頭 pork beef bone	E=K		
+G	魚骨頭	Fish bones	多數縣市不收骨頭當廚餘。	Most places do not take bones as food scraps.	魚刺 骨頭 bone	E=K,P=K		
+K	蝦殼	Shrimp shells	瀝乾水分。	Drain them.	蝦子 prawn			
+G	蛤蜊殼、牡蠣殼	Clam or oyster shells	硬殼會弄壞廚餘機器。	Hard shells damage the food scrap machines.	貝殼 蚵殼 蛤仔 seashell			
+G	螃蟹殼	Crab shell	硬殼會弄壞廚餘機器。	Hard shells damage the food scrap machines.	龍蝦殼 lobster			
+C	廢食用油	Used cooking oil	裝進瓶子蓋緊、寫上「廢油」。不要倒水槽。	Close it in a bottle and mark it. Do not pour it down the drain.	炸油 沙拉油 油 oil			
+S	除濕機	Dehumidifier	太大太重的，先打電話跟清潔隊預約。	If it is big or heavy, call the cleaning team first.	除濕器 除溼機			E
+S	空氣清淨機	Air purifier	太大太重的，先打電話跟清潔隊預約。	If it is big or heavy, call the cleaning team first.	清淨機 空氣機			E
+S	吸塵器	Vacuum cleaner	先拿出電池，電池另外交給回收車。	Take out the battery and hand it in apart.	無線吸塵器 vacuum			E
+S	掃地機器人	Robot vacuum	先拿出電池，電池另外交給回收車。	Take out the battery and hand it in apart.	掃地機 掃拖機器人			E
+S	烤箱	Oven	太大太重的，先打電話跟清潔隊預約。	If it is big or heavy, call the cleaning team first.	小烤箱 toaster oven			E
+S	氣炸鍋	Air fryer			氣炸烤箱			E
+S	烤麵包機	Toaster			吐司機 鬆餅機			E
+S	電磁爐	Induction cooker			電陶爐 黑晶爐			E
+S	電子鍋、壓力鍋	Pressure cooker			飯鍋			E
+S	咖啡機	Coffee machine			磨豆機 奶泡機 grinder			E
+S	果汁機	Blender			調理機 豆漿機 攪拌器 mixer			E
+S	電暖器	Electric heater	太大太重的，先打電話跟清潔隊預約。	If it is big or heavy, call the cleaning team first.	暖氣機 電暖爐 葉片式 heater			E
+S	循環扇	Air circulator			吊扇 水冷扇			E
+S	電熨斗	Iron			熨斗 掛燙機 steamer			E
+S	烘碗機	Dish dryer	太大太重的，先打電話跟清潔隊預約。	If it is big or heavy, call the cleaning team first.				E
+S	飲水機	Water dispenser	太大太重的，先打電話跟清潔隊預約。	If it is big or heavy, call the cleaning team first.	開飲機 濾水器			E
+X	洗碗機	Dishwasher	買新的可以請店家收走舊的，或跟清潔隊預約。	The shop can take it when you buy a new one, or book a pickup.				
+X	烘衣機	Clothes dryer	買新的可以請店家收走舊的，或跟清潔隊預約。	The shop can take it when you buy a new one, or book a pickup.	乾衣機			
+X	熱水器	Water heater	請安裝的師傅拆下來收走，或跟清潔隊預約。	Let the installer remove it, or book a pickup.	瓦斯熱水器 電熱水器			
+X	抽油煙機	Range hood	請安裝的師傅拆下來收走，或跟清潔隊預約。	Let the installer remove it, or book a pickup.	排油煙機 油煙機			
+S	瓦斯爐	Gas stove	太大太重的，先打電話跟清潔隊預約。	If it is big or heavy, call the cleaning team first.	爐具			E
+S	電動牙刷、電鬍刀	Electric toothbrush or shaver	先拿出電池，電池另外交給回收車。	Take out the battery and hand it in apart.	刮鬍刀 電動刮鬍刀 除毛刀 shaver			E
+S	遊戲機	Game console	先拿出電池，電池另外交給回收車。	Take out the battery and hand it in apart.	Switch PS5 Xbox 手把 搖桿 controller			E
+S	遙控器	Remote control	先拿出電池，電池另外交給回收車。	Take out the battery and hand it in apart.	remote			E
+S	路由器、數據機	Router			WiFi 分享器 modem 機上盒			E
+S	喇叭、音響	Speaker	先拿出電池，電池另外交給回收車。	Take out the battery and hand it in apart.	藍牙喇叭 收音機 radio			E
+C	藍牙耳機	Wireless earbuds	千萬不要丟垃圾車，會起火。電極貼上膠帶。也可以拿去超商或通訊行。	Never put it in the garbage truck: it can catch fire. Tape the contacts. Some shops take it too.	AirPods 無線耳機 earbuds			
+S	相機	Camera	先拿出電池，電池另外交給回收車。	Take out the battery and hand it in apart.	攝影機 鏡頭			E
+S	投影機	Projector						E
+S	電話機	Telephone			電話 傳真機 對講機 fax			E
+S	滑鼠、鍵盤	Mouse or keyboard	先拿出電池，電池另外交給回收車。	Take out the battery and hand it in apart.	mouse			E
+S	硬碟、隨身碟	Hard drive or USB stick	先刪掉資料。	Erase your data first.	記憶卡 SSD USB			E
+S	延長線	Extension cord			插座 排插 變壓器 充電頭 adapter			E
+S	檯燈	Desk lamp	燈泡先拿下來，另外交給回收車。	Take out the bulb and hand it in apart.	桌燈 立燈 夜燈			E
+S	計算機	Calculator	先拿出電池，電池另外交給回收車。	Take out the battery and hand it in apart.				E
+S	手錶、時鐘	Watch or clock	先拿出電池，電池另外交給回收車。	Take out the battery and hand it in apart.	鬧鐘 掛鐘 智慧手錶			E
+S	電子秤	Scale	先拿出電池，電池另外交給回收車。	Take out the battery and hand it in apart.	體重計 磅秤			E
+S	血壓計、額溫槍	Blood pressure monitor or thermometer	先拿出電池，電池另外交給回收車。	Take out the battery and hand it in apart.	耳溫槍 電子體溫計			E
+S	電蚊拍、捕蚊燈	Mosquito racket or trap	先拿出電池，電池另外交給回收車。	Take out the battery and hand it in apart.	捕蚊拍			E
+S	電鑽、電動工具	Power tool	先拿出電池，電池另外交給回收車。	Take out the battery and hand it in apart.	電鑽 起子機 drill			E
+S	縫紉機	Sewing machine	太大太重的，先打電話跟清潔隊預約。	If it is big or heavy, call the cleaning team first.	裁縫車			E
+S	加濕器	Humidifier			加溼器 水氧機 香氛機 diffuser			E
+S	麥克風	Microphone	先拿出電池，電池另外交給回收車。	Take out the battery and hand it in apart.	mic 麥克風架			E
+S	電扇	Fan			立扇 小風扇 手持風扇			E
+G	電熱毯	Electric blanket						
+S	監視器、螢幕	Monitor or camera			監視器 螢幕 display			E
+F	貓抓板	Cat scratcher			貓抓			P
+X	按摩椅、跑步機	Massage chair or treadmill	太大件，先打電話跟清潔隊預約。	Too big. Call the cleaning team to book a pickup.	健身車 健身器材			
+X	鋼琴	Piano	太大件，先打電話跟清潔隊預約。	Too big. Call the cleaning team to book a pickup.	電子琴 樂器			
+X	機車、汽車	Scooter or car	要先辦報廢，再請合格的回收商。	Deregister it first, then call a licensed recycler.	摩托車 電動車			
+C	汽機車電瓶	Car battery	裡面有酸液，不要倒放。也可以請機車行收。	It holds acid: keep it upright. A garage can take it too.	電瓶 鉛蓄電池			
+X	機油	Motor oil	拿去機車行或保養廠。不要倒水溝。	Take it to a garage. Never pour it down a drain.				
+X	電動滑板車	Electric scooter	有大顆鋰電池，會起火。問店家或清潔隊。	Its big battery can catch fire. Ask the shop or the cleaning team.	電動腳踏車 ebike			
+S	樂高、塑膠積木	Plastic blocks			LEGO			L
+S	水桶、臉盆	Bucket or basin			桶子 盆子			L
+S	塑膠收納箱	Plastic storage box			收納盒 整理箱 籃子 basket			L
+S	塑膠椅	Plastic chair			板凳 stool			L
+S	保鮮盒	Food storage box	玻璃的包好再交給回收車。	If it is glass, wrap it and hand it to the crew.	樂扣 便當盒			L
+S	垃圾桶	Trash can			bin			L
+G	砧板	Cutting board	塑膠的可以回收，木頭的丟一般垃圾。	Plastic ones can be recycled. Wooden ones are garbage.	切菜板			
+S	奶瓶	Baby bottle	倒空、沖一下再回收。	Empty and rinse it first.				L
+G	奶嘴	Pacifier						
+S	藥罐	Pill bottle	倒空、沖一下再回收。	Empty and rinse it first.	藥瓶 維他命罐 保健食品罐 vitamin			L
+S	香水瓶、保養品瓶	Perfume or skincare bottle	倒空、沖一下再回收。	Empty and rinse it first.	乳液 化妝水 精華液 化妝品 lotion			G
+G	口紅、粉餅	Lipstick or powder	多種材質黏在一起，不能回收。	Mixed materials can not be recycled.	彩妝 眼影 睫毛膏 makeup			
+G	指甲油	Nail polish	打開讓它乾掉再丟。瓶身是玻璃，包好。	Let it dry out first. Wrap the glass bottle.				
+G	眼鏡	Glasses	還能用的可以捐出去。	If it still works, you can donate it.	太陽眼鏡 sunglasses			
+G	隱形眼鏡	Contact lenses			日拋			
+G	梳子	Comb or hairbrush	多種材質黏在一起，不能回收。	Mixed materials can not be recycled.	髮圈 髮夾 hairband			
+G	牙膏	Toothpaste tube	有回收標誌、沖乾淨的可以回收。	With a recycling mark, and rinsed, it can be recycled.				
+G	肥皂	Soap			香皂			
+G	菜瓜布、海綿	Sponge			洗碗布 科技海綿 scrubber			
+G	手套	Gloves			橡膠手套 手扒雞手套			
+G	拖把、掃把	Mop or broom	金屬的部分拆下來可以回收。	Metal parts can be recycled if you take them off.	掃帚			
+G	馬桶刷	Toilet brush			刷子			
+G	地墊、瑜珈墊	Mat	太大裝不進垃圾袋的，先問清潔隊。	Ask the crew first if it does not fit in a bag.	巧拼 腳踏墊 yoga			
+C	珪藻土地墊	Diatomite mat	不能回收也不能燒。包好、寫上「小心」，交給回收車。	It can not be recycled or burned. Wrap it, mark it and hand it to the recycling crew.	矽藻土 硅藻土	H=G		
+G	地毯	Carpet	太大裝不進垃圾袋的，先問清潔隊。	Ask the crew first if it does not fit in a bag.	rug			
+G	浴簾	Shower curtain			桌巾			
+S	水龍頭、蓮蓬頭	Faucet or shower head						M
+S	水管	Pipe or hose	硬的塑膠管和金屬管可以回收，軟管丟一般垃圾。	Hard plastic and metal pipes only. Soft hoses are garbage.	PVC 軟管			L
+S	燈具	Light fixture	燈泡先拿下來，另外交給回收車。	Take out the bulb and hand it in apart.	吸頂燈 燈座 燈罩			E
+X	馬桶、洗手台	Toilet or sink	算裝潢廢棄物，請施工的廠商處理。	It counts as building waste. Ask the builder or a waste company.	浴缸			
+X	磁磚、磚塊、水泥	Tiles, bricks or cement	算裝潢廢棄物，請施工的廠商處理。	It counts as building waste. Ask the builder or a waste company.	石頭 瓷磚 砂石 stone			
+X	泥土	Soil	不能丟垃圾車。先問清潔隊或里辦公處。	It can not go on the truck. Ask the cleaning team.	土 盆栽土 dirt			
+S	花盆	Flower pot	塑膠的可以回收，泥土先倒掉。陶瓷的包好交給回收車。	For plastic pots, without soil. Wrap ceramic ones and hand them to the crew.	盆栽			L
+X	木板、木頭	Wood board	太大件，先打電話跟清潔隊預約。	Too big. Call the cleaning team to book a pickup.	木材 裝潢木板 wood			
+X	樹枝	Branches	綁成一捆，先跟清潔隊預約。	Tie them together and book a pickup.	樹 樹葉 落葉 leaves			
+G	花	Flowers	有些縣市可以當廚餘。包裝紙和緞帶先拆掉。	Some places take them as food scraps, without wrapping.	花束 鮮花 植物 bouquet plant			
+G	聖誕樹	Christmas tree	太大裝不進垃圾袋的，先問清潔隊。	Ask the crew first if it does not fit in a bag.				
+S	聖誕燈	String lights	先拿出電池，電池另外交給回收車。	Take out the battery and hand it in apart.	燈串			E
+G	氣球	Balloon						
+G	春聯	New Year couplets	有亮膜或燙金的不能回收，單純紙做的可以。	With a shiny layer it is garbage. Plain paper can be recycled.	對聯			
+G	包裝紙	Gift wrap	有亮膜或燙金的不能回收，單純紙做的可以。	With a shiny layer it is garbage. Plain paper can be recycled.	禮物紙			
+G	緞帶	Ribbon			繩子 尼龍繩 橡皮筋 rubber band rope			
+F	名片	Business card	有亮膜或燙金的不能回收，單純紙做的可以。	With a shiny layer it is garbage. Plain paper can be recycled.	明信片 卡片 postcard			P
+G	信用卡、悠遊卡	Credit or transit card	先剪斷晶片和磁條。	Cut through the chip and the stripe first.	金融卡 會員卡 一卡通			
+S	資料夾	Plastic folder	金屬的部分拆下來可以回收。	Metal parts can be recycled if you take them off.	文件夾 L夾 file			L
+G	修正帶、膠水	Correction tape or glue	多種材質黏在一起，不能回收。	Mixed materials can not be recycled.	立可帶 膠水 口紅膠 白膠			
+S	迴紋針、圖釘	Paper clip or pin			大頭針 長尾夾			M
+S	釘子、螺絲	Nails or screws	刀口用紙板包好。	Cover the blade with cardboard.	鐵釘 鐵絲 工具 扳手 tool wrench			M
+G	釘書針	Staples			訂書針			
+F	碎紙	Shredded paper	裝進透明袋再交給回收車。	Put it in a clear bag.	碎紙機			P
+F	牛皮紙防撞包裝	Paper padding			緩衝紙			P
+F	快遞袋、破壞袋	Plastic mailer	要乾淨、乾的。沾到油或食物就丟一般垃圾。	Only if clean and dry. With oil or food on it, it is garbage.	寄件袋 包材			B
+G	保溫袋、保冰袋	Cooler bag	多種材質黏在一起，不能回收。	Mixed materials can not be recycled.				
+G	不織布袋	Non-woven bag			環保袋 帆布袋 購物袋			
+G	帽子	Hat	還能用的可以捐出去。	If it still works, you can donate it.				
+G	皮帶	Belt						
+G	絲襪	Tights			褲襪 stockings			
+X	嬰兒車、安全座椅	Stroller or car seat	太大件，先打電話跟清潔隊預約。	Too big. Call the cleaning team to book a pickup.	推車			
+G	球	Ball			籃球 足球 球拍 羽球			
+S	瓦楞塑膠板	Corrugated plastic sheet			塑膠板 壓克力			L
+S	窗簾桿、曬衣桿	Curtain or drying rod			伸縮桿 桿子			M
+S	曬衣夾	Clothes peg	塑膠或不鏽鋼的可以回收，木頭的丟一般垃圾。	Plastic or steel ones. Wooden ones are garbage.	夾子			M
+X	鐵櫃、鐵架	Metal shelf	太大件，先打電話跟清潔隊預約。	Too big. Call the cleaning team to book a pickup.	層架 鐵架			
+G	紗窗	Window screen						
+S	汽水鋼瓶、氣泡水鋼瓶	Soda gas cartridge	要完全用完。不要刺破。	Use it up completely. Do not pierce it.	氣泡水 鋼瓶 CO2			M
+S	漂白水瓶、清潔劑瓶	Cleaning product bottle	倒空、沖一下再回收。	Empty and rinse it first.	清潔劑 洗衣精 洗潔精 漂白水 detergent bleach			L
+C	農藥瓶	Pesticide bottle	洗三次再交出。農會也有收。	Rinse it three times. Farmers' associations take it too.	農藥 除草劑			
+X	老鼠藥	Rat poison	不要倒掉，也不要丟垃圾車。問環保局。	Do not pour it out or put it in the garbage. Ask the environment office.	化學品 強酸 chemical			
+G	粘鼠板	Glue trap			黏鼠板 蟑螂屋			
+G	蚊香	Mosquito coil	先泡水，確定完全熄滅、冷掉。	Soak it in water first. It must be out and cold.				
+X	飲料	Leftover drink	倒進水槽，空瓶再回收。	Pour it down the sink and recycle the container.	果汁 咖啡 酒 牛奶 液體 juice milk			
+K	堅果殼	Nut shells	太大太硬的，先問清潔隊。	Ask the crew first if it is big and hard.	花生殼 瓜子殼 開心果 peanut			
+K	玉米芯	Corn cob	纖維很硬，各縣市不同，先問清潔隊。	It is tough, and it depends on the city. Ask the crew.	玉米			
+G	筍殼、粽葉	Bamboo husk or leaves	纖維很硬，各縣市不同，先問清潔隊。	It is tough, and it depends on the city. Ask the crew.	竹筍殼 粽子葉			
+K	起司、奶油	Cheese or butter	拿掉包裝、瀝乾。	Remove the packaging and drain it.	乳酪			
+K	零食餅乾	Snacks	拿掉包裝、瀝乾。	Remove the packaging and drain it.	糖果 巧克力 candy chocolate			
+K	米、麵條	Uncooked rice or noodles	拿掉包裝、瀝乾。	Remove the packaging and drain it.	白米 泡麵 乾麵 instant			
+K	奶粉	Milk powder	拿掉包裝、瀝乾。	Remove the packaging and drain it.	高蛋白 麥片 cereal protein			
+K	寵物飼料	Pet food	拿掉包裝、瀝乾。	Remove the packaging and drain it.	貓糧 狗糧 飼料			
+G	冰棒棍	Ice cream stick						
+X	寵物遺體	A pet that has died	可以聯絡當地的動物保護處或寵物業者。	Contact the local animal protection office or a pet service.	過世 往生 屍體			
+S	有插頭或用電的東西	Things that use electricity	通常可以回收。先拿出電池，太大件的先預約。	Usually recycled. Take out the battery. Book a pickup if it is big.			機 器 爐 扇 燈 machine maker	E
+F	紙做的	Paper	乾淨的才能回收。有亮膜、沾油的丟一般垃圾。	Only if clean. With a shiny layer or oil, it is garbage.			紙 書 冊 paper book	P
+S	塑膠或金屬做的	Plastic or metal	單一材質、倒空沖乾淨的可以回收。	Recycled if it is one material, empty and rinsed.			瓶 罐 桶 鍋 盆 架 蓋 盒 bottle can box	
+C	玻璃或陶瓷	Glass or ceramic	用報紙包好，寫上「小心」。	Wrap it well and write "careful" on it.			碗 盤 杯 glass	
+F	衣服	Clothing	還能穿的才回收。內衣褲、襪子丟一般垃圾。	Only if it can still be worn. Underwear and socks are garbage.			衣 褲 裙 shirt dress	T
+K	吃的東西	Food	拿掉包裝、瀝乾。生肉、骨頭、硬殼多數縣市算一般垃圾。	Without packaging, drained. Raw meat, bones and hard shells are garbage in most places.			肉 菜 飯 麵 果 糕 餅 魚 food	
+X	家具、大型的東西	Furniture and big things	太大件，先打電話跟清潔隊預約。	Too big. Call the cleaning team to book a pickup.			桌 椅 櫃 床 chair table bed	
+G	布、皮、橡膠，或好幾種材質	Cloth, leather, rubber or mixed	不能拆開的，通常是一般垃圾。	If you can not take it apart, it is usually garbage.			布 墊 鞋 包 帶 套	

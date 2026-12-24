@@ -21,6 +21,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -82,6 +83,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 import java.time.Duration
+import java.time.LocalDate
 import java.time.LocalDateTime
 
 private const val MAX_RESULTS = 100
@@ -177,6 +179,7 @@ fun TrashTimeApp(map: TruckMap, onLanguage: () -> Unit) {
     var details by rememberSaveable { mutableStateOf(false) }
     var picking by rememberSaveable { mutableStateOf(false) }
     var about by rememberSaveable { mutableStateOf(false) }
+    var sorting by rememberSaveable { mutableStateOf(false) }
     val time by produceState(now()) {
         while (true) {
             delay(10_000)
@@ -224,6 +227,7 @@ fun TrashTimeApp(map: TruckMap, onLanguage: () -> Unit) {
             MapScreen(
                 map, settings, time, night, toggle,
                 onSearch = { picking = true },
+                onSort = { sorting = true },
                 onDetails = { details = true },
                 onLanguage = onLanguage
             )
@@ -235,6 +239,23 @@ fun TrashTimeApp(map: TruckMap, onLanguage: () -> Unit) {
                         onAdd = { picking = true },
                         onAbout = { about = true },
                         onBack = { details = false }
+                    )
+                }
+            }
+            if (sorting) {
+                BackHandler { sorting = false }
+                Page {
+                    SortScreen(
+                        // The stop tapped on the map, or else the saved stops.
+                        stops = map.chosen?.let { listOf(it) } ?: settings.stops,
+                        nearest = map.nearest,
+                        skipped = if (map.chosen == null) settings.skipped else emptySet(),
+                        time = time,
+                        onClothes = {
+                            sorting = false
+                            map.showClothesBins(true)
+                        },
+                        onBack = { sorting = false }
                     )
                 }
             }
@@ -276,6 +297,7 @@ fun MapScreen(
     night: Boolean,
     onToggle: (Stop) -> Unit,
     onSearch: () -> Unit,
+    onSort: () -> Unit,
     onDetails: () -> Unit,
     onLanguage: () -> Unit
 ) {
@@ -353,13 +375,25 @@ fun MapScreen(
             horizontalAlignment = Alignment.End,
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            FloatingButton(stringResource(R.string.my_place), Modifier, askAndFindMe)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FloatingButton(stringResource(R.string.sort_button), Modifier, onSort)
+                FloatingButton(stringResource(R.string.my_place), Modifier, askAndFindMe)
+            }
             Surface(
                 shape = RoundedCornerShape(24.dp),
                 shadowElevation = 6.dp,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                StopCard(
+                val bin = map.clothesBin
+                if (bin != null) {
+                    BinCard(
+                        bin, map,
+                        onGuide = {
+                            map.guide(true)
+                            askAndFindMe()
+                        }
+                    )
+                } else StopCard(
                     map, settings, time, onToggle, onDetails,
                     onGuide = { stop ->
                         if (map.chosen?.id != stop.id) map.choose(stop, move = false)
@@ -487,6 +521,28 @@ fun StopCard(
     }
 }
 
+// The chosen bin for old clothes.
+@Composable
+fun BinCard(bin: ClothesBin, map: TruckMap, onGuide: () -> Unit) {
+    BackHandler { map.showClothesBins(false) }
+    Column(
+        modifier = Modifier.padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Text(
+            stringResource(R.string.clothes_bin),
+            color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Bold
+        )
+        Text(bin.district + " " + bin.address, fontSize = 20.sp, fontWeight = FontWeight.Black)
+        Text(bin.owner, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (bin.isRough) Text(stringResource(R.string.bin_rough), fontSize = 13.sp)
+        WayRow(map.walk, map.guiding) { if (map.guiding) map.guide(false) else onGuide() }
+        OutlinedButton(onClick = { map.showClothesBins(false) }) {
+            Text(stringResource(R.string.close_bins))
+        }
+    }
+}
+
 // How far the stop is, and a button that shows the way there.
 @Composable
 fun WayRow(walk: Walk?, guiding: Boolean, onGo: () -> Unit) {
@@ -587,6 +643,233 @@ fun HomeScreen(
         TextButton(onClick = onAbout, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.about))
         }
+    }
+}
+
+// Type a thing, and see where it goes and when the truck takes it.
+@Composable
+fun SortScreen(
+    stops: List<Stop>, nearest: Stop?, skipped: Set<LocalDate>, time: LocalDateTime,
+    onClothes: () -> Unit, onBack: () -> Unit
+) {
+    // Without a stop of the user, take the nearest one.
+    val used = stops.ifEmpty { listOfNotNull(nearest) }
+    var pickedCity by rememberSaveable { mutableStateOf("T") }
+    val context = LocalContext.current
+    var query by rememberSaveable { mutableStateOf("") }
+    val all by produceState(emptyList<Item>()) {
+        value = withContext(Dispatchers.IO) { Items.load(context) }
+    }
+    val found = remember(all, query) { Items.search(all, query) }
+    val unknown = found.isEmpty() && all.isNotEmpty()
+    val days = remember(used, skipped, time) {
+        Bin.entries.associateWith { Items.nextDay(it, used, time, skipped) }
+    }
+    val city = used.firstOrNull()?.city ?: pickedCity
+    val cityName = CITIES.firstOrNull { it.first == city }?.second
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .imePadding()
+            .padding(horizontal = 20.dp)
+    ) {
+        TextButton(onClick = onBack) { Text(stringResource(R.string.show_map)) }
+        Text(
+            stringResource(R.string.sort_title),
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.Bold
+        )
+        Text(
+            when {
+                used.isEmpty() || cityName == null -> stringResource(R.string.sort_no_stop)
+                stops.isEmpty() ->
+                    stringResource(R.string.sort_near, stringResource(cityName), used.first().name)
+                else -> stringResource(R.string.sort_for, stringResource(cityName), used.first().name)
+            },
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        if (used.isEmpty()) {
+            ChoiceMenu(
+                CITIES.map { (code, name) -> code to stringResource(name) }, pickedCity, Modifier
+            ) { pickedCity = it }
+        }
+        OutlinedTextField(
+            value = query,
+            onValueChange = { query = it },
+            label = { Text(stringResource(R.string.sort_search)) },
+            singleLine = true,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 8.dp)
+        )
+        // Without a search, the groups are the way through the list.
+        val searching = query.isNotBlank()
+        val groups = remember(all, city) { Items.groups(all, city) }
+        var open by rememberSaveable { mutableStateOf(-1) }
+        if (!searching) {
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                ChoiceButton(stringResource(R.string.all_groups), open == -1, Modifier) { open = -1 }
+                groups.forEachIndexed { index, (group, _) ->
+                    ChoiceButton(stringResource(group.label()), open == index, Modifier) { open = index }
+                }
+            }
+        }
+        val phone = PHONES[city]
+        val call = @Composable {
+            if (phone != null && cityName != null) CallRow(stringResource(cityName), phone, city == "T")
+        }
+        LazyColumn(modifier = Modifier.weight(1f)) {
+            // First in the list, but below what was found in a search.
+            if (!searching) item { call() }
+            if (unknown) {
+                item {
+                    Text(
+                        stringResource(R.string.sort_nothing, query.trim()),
+                        modifier = Modifier.padding(vertical = 12.dp)
+                    )
+                }
+            }
+            if (searching) {
+                items(if (unknown) Items.kinds(all, query) else found) { item ->
+                    ItemRow(item, item.groupIn(city), city, days[item.binIn(city)])
+                    if (item.material == Material.CLOTHES && city == "T") ClothesButton(onClothes)
+                    HorizontalDivider()
+                }
+            } else {
+                groups.filterIndexed { index, _ -> open == -1 || open == index }.forEach { (group, things) ->
+                    item {
+                        GroupTitle(group)
+                        // Only Taipei has given out a list with positions.
+                        if (group.material == Material.CLOTHES && city == "T") ClothesButton(onClothes)
+                    }
+                    items(things) { item ->
+                        ItemRow(item, group, city, days[item.binIn(city)])
+                        HorizontalDivider()
+                    }
+                }
+            }
+            if (searching) item { call() }
+            item {
+                Text(
+                    stringResource(R.string.sort_source),
+                    modifier = Modifier.padding(vertical = 16.dp),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    }
+}
+
+// Opens the phone app with the number. The user still has to press call.
+@Composable
+fun CallRow(cityName: String, phone: String, taipei: Boolean) {
+    val context = LocalContext.current
+    Row(modifier = Modifier.padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+            Text(stringResource(R.string.call_title, cityName), fontWeight = FontWeight.Bold)
+            Text(
+                stringResource(if (taipei) R.string.call_taipei else R.string.call_text),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        OutlinedButton(
+            onClick = {
+                runCatching { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$phone"))) }
+            }
+        ) {
+            Text(phone)
+        }
+    }
+}
+
+@Composable
+fun ClothesButton(onClick: () -> Unit) {
+    Button(onClick = onClick, modifier = Modifier.padding(vertical = 8.dp)) {
+        Text(stringResource(R.string.find_clothes_bin))
+    }
+}
+
+@Composable
+fun GroupTitle(group: Group) {
+    Column(modifier = Modifier.padding(top = 24.dp, bottom = 4.dp)) {
+        Text(
+            stringResource(group.label()),
+            fontSize = 22.sp, fontWeight = FontWeight.Black
+        )
+        Text(stringResource(group.how()), color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+fun ItemRow(item: Item, group: Group, city: String?, next: Pickup?) {
+    val context = LocalContext.current
+    val chinese = Language.isChinese(context)
+    val tip = if (chinese) item.chineseTip else item.englishTip
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                if (chinese) item.chinese else item.english,
+                modifier = Modifier.weight(1f).padding(end = 8.dp),
+                fontSize = 18.sp, fontWeight = FontWeight.Bold
+            )
+            GroupLabel(group)
+        }
+        if (tip.isNotEmpty()) Text(tip)
+        if (next != null) {
+            val day = stringResource(R.string.sort_next, dayText(context, next.date), clock(next.stop.start))
+            // Only Taipei takes flat and solid recycling on different days.
+            val kind = when (item.binIn(city)) {
+                Bin.FLAT -> if (city == "T") R.string.bin_flat else null
+                Bin.SOLID -> if (city == "T") R.string.bin_solid else null
+                else -> null
+            }
+            Text(
+                if (kind == null) day else day + " · " + stringResource(kind),
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+@Composable
+fun GroupLabel(group: Group) {
+    val name = stringResource(group.label())
+    Text(
+        if (group.material == null) name else stringResource(R.string.recycling_of, name),
+        color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold,
+        modifier = Modifier
+            .background(group.color(), RoundedCornerShape(10.dp))
+            .padding(horizontal = 10.dp, vertical = 5.dp)
+    )
+}
+
+private fun Group.color(): Color = when (material) {
+    Material.PAPER -> Color(0xFF1F6FE0)
+    Material.PAPER_CONTAINER -> Color(0xFF00798C)
+    Material.PLASTIC -> Color(0xFF17803D)
+    Material.BAG -> Color(0xFF4F7A00)
+    Material.GLASS -> Color(0xFF0B7A6F)
+    Material.METAL -> Color(0xFF6B5B95)
+    Material.FOAM -> Color(0xFFB0457B)
+    Material.CLOTHES -> Color(0xFFB2541A)
+    Material.ELECTRIC -> Color(0xFF3F51B5)
+    null -> when (bin) {
+        Bin.GARBAGE -> Color(0xFF6A7178)
+        Bin.FOOD -> Color(0xFF9A6500)
+        Bin.CREW -> Color(0xFF8A4FC5)
+        Bin.NOT_ON_TRUCK -> Color(0xFFC0362C)
+        else -> Color(0xFF17803D)
     }
 }
 
@@ -823,11 +1106,12 @@ fun PickScreen(
         val stops = all ?: return@produceState
         val place = here
         value = withContext(Dispatchers.Default) {
-            val words = query.trim().replace('台', '臺')
+            SameText.load(context)
+            val words = SameText.of(query.trim())
             val matching = stops.asSequence()
                 .filter { place != null || district.isEmpty() || it.district == district }
                 .filter {
-                    words.isEmpty() || (it.name + it.village).replace('台', '臺').contains(words)
+                    words.isEmpty() || SameText.of(it.name + it.village).contains(words)
                 }
             if (place == null) {
                 matching.take(MAX_RESULTS).map { Pair(it, null as Int?) }.toList()

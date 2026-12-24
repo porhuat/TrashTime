@@ -27,6 +27,9 @@ Free for personal use. Please download it only from this page.
 - A reminder 0 to 60 minutes before the truck comes
 - A 3D map with real streets that turns dark after sunset
 - Live trucks in New Taipei, Taichung, Tainan and Kaohsiung. In other places, trucks move by the timetable
+- **What goes where?**: search about 290 things to see how to sort them (paper, plastic, glass, metal and more), and the next day your stop takes them
+- The phone number of the environment office of each city, to book a pickup of big things
+- The nearest bin for old clothes, for now only in Taipei
 - **Take me there**: the map follows you, turns with your phone and shows the way on foot
 - A Home screen widget
 - English and Chinese
@@ -36,6 +39,7 @@ Free for personal use. Please download it only from this page.
 
 - The timetable is from December 2026. It does not update by itself.
 - Changes on national holidays are not included, and trucks can be late. Check with your local cleaning team when it matters.
+- The rules for sorting are from December 2026. They differ between cities, and the list knows only the main differences. The crew of the truck has the last word.
 - Some stops have no position in the data. The app looks up the address, so the place on the map can be wrong.
 - The map and the live trucks need the internet. The timetable and the reminders do not.
 - The way on foot uses the streets on the map. It can miss a closed path or a crossing, so look around when you walk.
@@ -62,6 +66,7 @@ You need this only if you want to read or change the code.
 | `assets/map/` | The map page (MapLibre GL JS and three.js) |
 | `Stop.kt` | A stop, and the dates its truck comes |
 | `StopStore.kt` | Reads the timetable and saves your choices |
+| `Items.kt` | The list of things and where they go |
 | `Reminders.kt` | Alarms and notifications |
 | `LiveTrucks.kt` | Reads where the trucks are now |
 | `Me.kt` | Your position and the way you face |
