@@ -1,15 +1,16 @@
 // The map page. The Android app calls App.set, App.go, App.choose and App.live.
 const DAY = {ground: '#e9e2cd', road: '#8f979b', path: '#d8cfb4', dash: '#ffffff', water: '#7fc4d8', park: '#bcd8a8', text: '#25301f', halo: '#fffdf6', walk: '#1f6fe0',
-  pin: '#fffdf6', walls: ['#f4a58a', '#f7d58b', '#9ecbd8', '#f3ede0', '#c7b4dc', '#e98f7c']};
-const NIGHT = {ground: '#1c4a47', road: '#0c2423', path: '#26595a', dash: '#4d807a', water: '#0f3d52', park: '#23685a', text: '#eef7f2', halo: '#0c2423', walk: '#8cc4ff',
-  pin: '#2b6662', walls: ['#2f6f69', '#3b7d76', '#29605b', '#e0b867', '#356f7a', '#2a6460']};
+  pin: '#fffdf6', time: '#25301f', walls: ['#f4a58a', '#f7d58b', '#9ecbd8', '#f3ede0', '#c7b4dc', '#e98f7c']};
+const NIGHT = {ground: '#303235', road: '#17181a', path: '#3f4246', dash: '#6d7178', water: '#1f6fa3', park: '#3c6b47', text: '#f5f5f3', halo: '#17181a', walk: '#8cc4ff',
+  pin: '#ffffff', time: '#1f2022', walls: ['#585c62', '#666a71', '#4e5157', '#8f7d5a', '#60656d', '#53575d']};
 const TEXT = {
-  zh: {live: '即時', guess: '推算', offline: '地圖需要網路。時間表和提醒不受影響。'},
-  en: {live: 'Live', guess: 'By timetable', offline: 'The map needs the internet. The timetable and reminders still work.'}
+  zh: {live: '即時', guess: '推算', soon: '快到了', offline: '地圖需要網路。時間表和提醒不受影響。'},
+  en: {live: 'Live', guess: 'By timetable', soon: 'Arriving', offline: 'The map needs the internet. The timetable and reminders still work.'}
 };
 const ROADS = ['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'minor', 'service'];
 const LIVE_MOVE = 45000;   // ms that a live truck takes to reach its new place
 const MAX_TRUCKS = 12;
+const EARLY = 10;          // minutes. A truck often waits at the first stop of its round before the time
 const MAX_WALK = 5000;     // meters. Farther stops get no way on foot
 
 let lang = 'zh', night = false, saved = [], chosen = -1;
@@ -24,6 +25,13 @@ function clock() {
 const pad = n => String(n).padStart(2, '0');
 const hhmm = m => pad(Math.floor(m / 60)) + ':' + pad(m % 60);
 
+// The truck comes within an hour.
+function soon() {
+  const now = clock(), wait = ['-', ['get', 's'], now.minutes];
+  const today = ['==', ['%', ['floor', ['/', ['get', 'm'], now.bit]], 2], 1];
+  return ['all', today, ['<=', wait, 60], ['>', ['get', 'e'], Math.floor(now.minutes)]];
+}
+
 function paints(C) {
   const kind = ['%', ['floor', ['/', ['to-number', ['id'], 0], 10]], 6];
   return {
@@ -34,7 +42,7 @@ function paints(C) {
     walk: {'line-color': C.walk},
     dots: {'circle-color': C.text},
     names: {'text-color': C.text, 'text-halo-color': C.halo},
-    pins: {'text-color': C.text}
+    pins: {'text-color': ['case', soon(), '#2a1006', C.time]}
   };
 }
 
@@ -133,6 +141,7 @@ map.on('moveend', () => {
 function pinImages() {
   const image = pinImage((night ? NIGHT : DAY).pin);
   if (map.hasImage('pin')) map.updateImage('pin', image); else map.addImage('pin', image, pinShape);
+  if (!map.hasImage('pin-soon')) map.addImage('pin-soon', pinImage('#ff7d4d'), pinShape);
   if (!map.hasImage('pin-yellow')) map.addImage('pin-yellow', pinImage('#ffc20e'), pinShape);
 }
 
@@ -154,6 +163,8 @@ function fadePins() {
     map.setPaintProperty(id, 'text-opacity', ['case', coming, 1, .55]);
     map.setPaintProperty(id, 'icon-opacity', ['case', coming, 1, .5]);
   }
+  map.setLayoutProperty('pins', 'icon-image', ['case', soon(), 'pin-soon', 'pin']);
+  map.setPaintProperty('pins', 'text-color', paints(night ? NIGHT : DAY).pins['text-color']);
   map.setLayoutProperty('pins', 'symbol-sort-key', ['case', coming, ['get', 's'], ['+', 5000, ['get', 's']]]);
 }
 
@@ -188,7 +199,7 @@ async function readCity(code) {
     const f = line.split('\t'), i = stops.length;
     const id = [f[0], f[1], f[2], f[3], f[7]].join('|');
     stops.push({i, line, id, run: [f[0], f[1], f[2]].join('|'), city: f[0],
-      at: [+f[6], +f[5]], start: +f[7], end: +f[8], days: f[9] | f[10] | f[11]});
+      at: [+f[6], +f[5]], car: f[13] || '', start: +f[7], end: +f[8], days: f[9] | f[10] | f[11]});
     indexOfId.set(id, i);
   }
   showStops();
@@ -291,18 +302,24 @@ function along(path, k) {
     turn: lengths[i] ? Math.atan2((q[0] - p[0]) * flat, -(q[1] - p[1])) : null};
 }
 
+// A truck that starts its round soon stands at the first stop.
+const waiting = (name, stop) => ({name, car: stop.car, soon: true, from: stop.at, to: stop.at, k: 0});
+
 // Trucks by the timetable: between two stops, a truck is as far along as the time is.
 function guessedTrucks(now) {
   const list = [];
   for (const [name, run] of runs) {
-    if (live.has(run[0].city)) continue;
-    if (now < run[0].start || now > run[run.length - 1].end + 1) continue;
+    if (now < run[0].start - EARLY || now > run[run.length - 1].end + 1) continue;
+    if (now < run[0].start) { list.push(waiting(name, run[0])); continue; }
     let i = run.length - 1;
     while (run[i].start > now) i--;
     const here = run[i], next = run[i + 1];
-    if (!next || now <= here.end) { list.push({name, from: here.at, to: next ? next.at : here.at, k: 0}); continue; }
-    if (next.start - here.end > 40) continue;
-    list.push({name, from: here.at, to: next.at, k: (now - here.end) / Math.max(.5, next.start - here.end)});
+    if (!next || now <= here.end) { list.push({name, car: here.car, from: here.at, to: next ? next.at : here.at, k: 0}); continue; }
+    if (next.start - here.end > 40) {
+      if (now >= next.start - EARLY) list.push(waiting(name, next));
+      continue;
+    }
+    list.push({name, car: here.car, from: here.at, to: next.at, k: (now - here.end) / Math.max(.5, next.start - here.end)});
   }
   return list;
 }
@@ -313,9 +330,17 @@ function liveTrucks() {
     // Old places are no longer live.
     if (Date.now() - feed.at > 300000) { live.delete(city); continue; }
     for (const [car, t] of feed.trucks)
-      list.push({name: city + ' ' + car, live: true, from: t.from, to: t.to, k: (Date.now() - t.since) / LIVE_MOVE});
+      list.push({name: city + ' ' + car, live: true, car, from: t.from, to: t.to, k: (Date.now() - t.since) / LIVE_MOVE});
   }
   return list;
+}
+
+// Not every truck sends its place. One by the timetable stays, unless a live truck is near it.
+const LIVE_NEAR = 800;   // meters
+function allTrucks(now) {
+  const real = liveTrucks();
+  return [...guessedTrucks(now).filter(g => !live.has(g.name[0]) ||
+    !real.some(t => t.name[0] === g.name[0] && metersAlong([g.from, t.to]) < LIVE_NEAR)), ...real];
 }
 
 function moveTrucks(step) {
@@ -326,7 +351,7 @@ function moveTrucks(step) {
   if (map.getZoom() >= 13.5 && !binsOn) {
     const box = map.getBounds(), c = map.getCenter();
     const far = t => Math.hypot(t.from[0] - c.lng, t.from[1] - c.lat);
-    [...guessedTrucks(now.minutes), ...liveTrucks()]
+    allTrucks(now.minutes)
       .filter(t => box.contains(t.from) || box.contains(t.to))
       .sort((a, b) => far(a) - far(b)).slice(0, MAX_TRUCKS)
       .forEach(t => wanted.set(t.name, t));
@@ -349,7 +374,7 @@ function moveTrucks(step) {
       const d = place.turn - s.turn;
       s.turn += Math.atan2(Math.sin(d), Math.cos(d)) * Math.min(1, step * 3);
     }
-    const el = s.tag.getElement(), text = t.live ? TEXT[lang].live : TEXT[lang].guess;
+    const el = s.tag.getElement(), text = TEXT[lang][t.live ? 'live' : t.soon ? 'soon' : 'guess'] + (t.car ? ' ' + t.car : '');
     if (el.textContent !== text) el.textContent = text;
     el.classList.add('tag');
     el.classList.toggle('live', !!t.live);
@@ -466,6 +491,10 @@ function choose(i) {
   drawWalk();
 }
 
+map.getCanvas().addEventListener('webglcontextrestored', () => {
+  if (window.Android && Android.lost) Android.lost();
+});
+
 let before = 0;
 function frame(time) {
   requestAnimationFrame(frame);
@@ -491,6 +520,8 @@ map.once('style.load', async () => {
   requestAnimationFrame(frame);
 });
 map.on('dragstart', stopGuide);
+for (const kind of ['dragstart', 'zoomstart'])
+  map.on(kind, e => { if (e.originalEvent && window.Android && Android.touched) Android.touched(); });
 map.on('rotatestart', e => { if (e.originalEvent) stopGuide(); });
 map.on('click', e => {
   const near = 8, box = [[e.point.x - near, e.point.y - near], [e.point.x + near, e.point.y + near]];
@@ -583,9 +614,9 @@ const App = {
     drawWalk();
   },
   // list: [[car, lat, lon]], the newest places of the trucks of one city.
-  live(city, list) {
+  live(city, list, at) {
     const old = live.get(city)?.trucks || new Map();
-    live.set(city, {at: Date.now(), trucks: new Map(list.map(([car, lat, lon]) => {
+    live.set(city, {at: at || Date.now(), trucks: new Map(list.map(([car, lat, lon]) => {
       const to = [lon, lat], was = old.get(car);
       if (was && was.to[0] === lon && was.to[1] === lat) return [car, was];
       return [car, {from: was ? was.to : to, to, since: Date.now()}];

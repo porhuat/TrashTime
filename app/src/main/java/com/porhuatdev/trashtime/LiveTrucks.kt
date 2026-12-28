@@ -21,8 +21,8 @@ object LiveTrucks {
     // Uses the network, so call it from a background thread.
     fun load(city: String): List<LiveTruck> {
         val connection = URL(addresses.getValue(city)).openConnection() as HttpURLConnection
-        connection.connectTimeout = 15_000
-        connection.readTimeout = 15_000
+        connection.connectTimeout = 8_000
+        connection.readTimeout = 8_000
         connection.setRequestProperty("Accept", "application/json")
         try {
             return parse(connection.inputStream.bufferedReader().readText(), now())

@@ -26,6 +26,8 @@ data class Stop(
     val recycling: Int,
     val food: Int,
     val note: String,
+    // The number plate, or two of them. Empty when the data does not say it.
+    val car: String = "",
 ) {
     val id: String get() = "$city|$district|$line|$name|$start"
     val days: Int get() = garbage or recycling or food
@@ -55,7 +57,7 @@ data class Stop(
     }
 
     fun toLine(): String = listOf(
-        city, district, line, name, village, lat, lon, start, end, garbage, recycling, food, note
+        city, district, line, name, village, lat, lon, start, end, garbage, recycling, food, note, car
     ).joinToString("\t")
 
     companion object {
@@ -64,7 +66,8 @@ data class Stop(
             if (f.size < 13) return null
             return Stop(
                 f[0], f[1], f[2], f[3], f[4], f[5].toDouble(), f[6].toDouble(),
-                f[7].toInt(), f[8].toInt(), f[9].toInt(), f[10].toInt(), f[11].toInt(), f[12]
+                f[7].toInt(), f[8].toInt(), f[9].toInt(), f[10].toInt(), f[11].toInt(), f[12],
+                f.getOrElse(13) { "" }
             )
         }
     }

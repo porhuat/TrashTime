@@ -50,7 +50,17 @@ def place(lat, lon):
     return (lat, lon) if 21.8 < lat < 26.5 and 118 < lon < 122.2 else (0.0, 0.0)
 
 
-# Each reader gives rows: [district, line, name, village, lat, lon, start, end, garbage, recycling, food, note]
+PLATE = re.compile(r'(?<![A-Z0-9-])(?:[A-Z]{2,3}-\d{3,4}|\d{3,4}-[A-Z]{2,3})(?![A-Z0-9-])')
+
+
+# Number plates in the text. More than two trucks for one stop say nothing useful.
+def plates(*texts):
+    found = list(dict.fromkeys(p for t in texts for p in PLATE.findall(t or '')))
+    return ' / '.join(found) if len(found) < 3 else ''
+
+
+# Each reader gives rows: [district, line, name, village, lat, lon, start, end, garbage, recycling, food, note, plate].
+# The plate can be left out. Then it is taken from the name of the line, if it is there.
 def taipei(yk):
     for s in read(yk + '/trash-collection-points.json')['result']['results']:
         name = re.sub('^[臺台]北市(' + s['行政區'] + ')?', '', clean(s['地點']))
@@ -62,7 +72,7 @@ def taipei(yk):
         # 24:11 belongs to the round of the evening before, so it stays 24:11.
         late = lambda t: int(t[:-2]) * 60 + int(t[-2:])
         yield [s['行政區'], clean(s['路線'] + ' ' + s['車次']), name, clean(s['里別']), *place(s['緯度'], s['經度']),
-               late(s['抵達時間']), late(s['離開時間']), days, days, food, '']
+               late(s['抵達時間']), late(s['離開時間']), days, days, food, '', plates(s.get('車號'))]
 
 
 def new_taipei(yk):
@@ -78,7 +88,7 @@ def by_days(yk, name):
         a = minutes(s['arrivalTime'])
         yield [clean(s['district']), clean(s['route']), clean(s['location']), clean(s.get('village')),
                *place(s['latitude'], s['longitude']), a, minutes(s.get('departureTime')) or a, digits(s.get('garbageDays')),
-               digits(s.get('recyclingDays')), digits(s.get('foodscrapsDays')), '']
+               digits(s.get('recyclingDays')), digits(s.get('foodscrapsDays')), '', plates(s.get('car'))]
 
 
 def yilan(yk):
@@ -123,11 +133,26 @@ def national(tpe, code):
                start, start, flags(s[5]), flags(s[6]), flags(s[7]), '']
 
 
+# The national data has no plates for Kaohsiung. The city names its lines after them.
+def kaohsiung(yk, tpe):
+    rows, cars, lines = list(national(tpe, 'E')), {}, collections.defaultdict(collections.Counter)
+    for s in read(yk + '/kaohsiung-trash-collection-points.json'):
+        cars[(s['area'], norm(clean(s['location'])), minutes(s['arrivalTime']))] = plates(s['route'])
+    for x in rows:
+        x.append(cars.get((x[0], norm(x[2]), x[6]), ''))
+        if x[12]: lines[(x[0], x[1])][x[12]] += 1
+    # One truck drives a line. Its other stops get the plate when all known ones agree.
+    for x in rows:
+        known = lines[(x[0], x[1])]
+        if not x[12] and len(known) == 1: x[12] = next(iter(known))
+    return rows
+
+
 def load(path):
     with open(path, encoding='utf-8') as f:
         for line in f:
             x = line.rstrip('\n').split('\t')
-            yield [*x[1:5], float(x[5]), float(x[6]), *map(int, x[7:12]), x[12]]
+            yield [*x[1:5], float(x[5]), float(x[6]), *map(int, x[7:12]), x[12], x[13] if len(x) > 13 else '']
 
 
 def middle(values): return sorted(values)[len(values) // 2]
@@ -145,10 +170,12 @@ def build(rows, old, rough):
         any_days[key] = (had[0] | x[9], had[1] | x[10])
         share[x[0]][x[10] == x[8]] += 1
     food_missing = not any(x[10] for x in rows)
-    seen, out = {}, []
+    seen, cars, out = {}, {}, []
     for x in rows:
         if not x[0] or not x[2] or x[6] is None or not (x[8] | x[9] | x[10]): continue
         if x[7] is None or x[7] < x[6]: x[7] = x[6]
+        if len(x) < 13: x.append('')
+        x[12] = x[12] or plates(x[1])
         known = places.get((x[0], norm(x[2])))
         if known and (not x[4] or known[2] == '~'): x[4], x[5], x[11] = known[0], known[1], x[11] or known[2]
         if food_missing:
@@ -159,9 +186,11 @@ def build(rows, old, rough):
         key = (x[0], x[1], x[2], x[6])
         if key in seen:
             for i in (8, 9, 10): seen[key][i] |= x[i]
+            cars[key].append(x[12])
             continue
-        seen[key] = x
+        seen[key], cars[key] = x, [x[12]]
         out.append(x)
+    for key, x in seen.items(): x[12] = plates(*cars[key])
     # An address lookup that knows only the road gives many stops the same place.
     if rough:
         same = collections.defaultdict(set)
@@ -190,6 +219,7 @@ def main(old, yk, tpe, out, app=''):
                'H': lambda: by_days(yk, 'taoyuan'), 'O': lambda: by_days(yk, 'hsinchu'), 'D': lambda: by_days(yk, 'tainan'),
                'Y': lambda: yilan(yk), 'I': lambda: chiayi(yk), 'B': lambda: taichung(yk)}
     for code in NATIONAL: readers[code] = lambda code=code: national(tpe, code)
+    readers['E'] = lambda: kaohsiung(yk, tpe)
     today = (datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=8)).strftime('%Y-%m-%d')
     before = read(old + '/version.json')['stops'] if os.path.exists(old + '/version.json') else {}
     os.makedirs(out + '/stops', exist_ok=True)
@@ -197,6 +227,9 @@ def main(old, yk, tpe, out, app=''):
     for code in CITY:
         with open(f'{old}/stops/{code}.tsv', encoding='utf-8') as f: text = f.read()
         had = list(load(f'{old}/stops/{code}.tsv'))
+        if had and text.split('\n', 1)[0].count('\t') < 13:   # a file from before the plates
+            for x in had: x[12] = plates(x[1])
+            text = write(code, had)
         date, news = before.get(code, {}).get('date', '2026-12-24'), 'stays as it is'
         if code in readers:
             try:

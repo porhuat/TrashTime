@@ -1,8 +1,6 @@
 package com.porhuatdev.trashtime
 
 import android.Manifest
-import android.appwidget.AppWidgetManager
-import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -11,6 +9,7 @@ import android.location.LocationManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -21,6 +20,9 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -31,8 +33,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -72,6 +76,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -105,16 +111,24 @@ private val DayColors = lightColorScheme(
 )
 private val NightColors = darkColorScheme(
     primary = Color(0xFFFFC72C), onPrimary = Color(0xFF221A00),
-    background = Color(0xFF173C3A), onBackground = Color(0xFFEEF7F2),
-    surface = Color(0xFF173C3A), onSurface = Color(0xFFEEF7F2),
-    surfaceVariant = Color(0xFF2B5552), onSurfaceVariant = Color(0xFFA5C2BA),
-    secondaryContainer = Color(0xFF2B5552), surfaceContainer = Color(0xFF1F4A47),
-    surfaceContainerHighest = Color(0xFF2B5552), outline = Color(0xFF7FA39B), outlineVariant = Color(0xFF2B5552)
+    background = Color(0xFF1F2022), onBackground = Color(0xFFF5F5F3),
+    surface = Color(0xFF1F2022), onSurface = Color(0xFFF5F5F3),
+    surfaceVariant = Color(0xFF3A3C40), onSurfaceVariant = Color(0xFFB5B7BA),
+    secondaryContainer = Color(0xFF3A3C40), surfaceContainer = Color(0xFF2A2C2F),
+    surfaceContainerHighest = Color(0xFF3A3C40), outline = Color(0xFF8C8F94), outlineVariant = Color(0xFF3A3C40)
+)
+// At night all that lies on the map stays white, so that it stands out from the dark map.
+private val OnMapColors = lightColorScheme(
+    primary = Color(0xFF1F2022), onPrimary = Color(0xFFFFFFFF),
+    surface = Color(0xFFFFFFFF), onSurface = Color(0xFF1F2022),
+    surfaceVariant = Color(0xFFECEDEE), onSurfaceVariant = Color(0xFF5B5E63),
+    outline = Color(0xFF85888D), outlineVariant = Color(0xFFC9CBCE)
 )
 
 class MainActivity : ComponentActivity() {
     private lateinit var map: TruckMap
     private lateinit var me: Me
+    private var leftAt = 0L
 
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(Language.apply(newBase))
@@ -163,6 +177,8 @@ class MainActivity : ComponentActivity() {
                     runCatching { LiveTrucks.load(city) }.getOrNull()
                 }
                 if (!trucks.isNullOrEmpty()) map.live(city, trucks)
+                // The network is often not awake yet right after the app opens. Ask again soon.
+                else asked[city] = time - 50_000
             }
             delay(3_000)
         }
@@ -177,6 +193,8 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         map.view.onResume()
+        // After a longer break the map starts fresh, so that no truck is missing or in an old place.
+        if (leftAt > 0 && SystemClock.elapsedRealtime() - leftAt > 120_000) map.comeBack()
         me.start()
         Reminders.refresh(this)
     }
@@ -184,6 +202,7 @@ class MainActivity : ComponentActivity() {
     override fun onPause() {
         me.stop()
         map.view.onPause()
+        leftAt = SystemClock.elapsedRealtime()
         super.onPause()
     }
 
@@ -201,6 +220,7 @@ fun TrashTimeApp(map: TruckMap, onLanguage: () -> Unit) {
     var picking by rememberSaveable { mutableStateOf(false) }
     var about by rememberSaveable { mutableStateOf(false) }
     var sorting by rememberSaveable { mutableStateOf(false) }
+    var listing by rememberSaveable { mutableStateOf(false) }
     var whatsNew by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) { if (WhatsNew.isUnread(context)) whatsNew = true }
     // A new timetable can change the saved stops.
@@ -240,6 +260,15 @@ fun TrashTimeApp(map: TruckMap, onLanguage: () -> Unit) {
         }
     }
 
+    // The new widget is on the Home screen, so show it.
+    val pinned by TrashWidget.pinned
+    LaunchedEffect(pinned) {
+        if (pinned > 0) {
+            TrashWidget.pinned.value = 0
+            context.startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME))
+        }
+    }
+
     // Dark icons in the status bar by day, light ones at night.
     val activity = context as ComponentActivity
     LaunchedEffect(night) {
@@ -250,21 +279,43 @@ fun TrashTimeApp(map: TruckMap, onLanguage: () -> Unit) {
     MaterialTheme(colorScheme = if (night) NightColors else DayColors) {
         // The map stays below the other screens, so it does not have to load again.
         Box(modifier = Modifier.fillMaxSize()) {
-            MapScreen(
-                map, settings, time, night, toggle,
-                onSearch = { picking = true },
-                onSort = { sorting = true },
-                onDetails = { details = true },
-                onLanguage = onLanguage
-            )
+            MaterialTheme(colorScheme = if (night) OnMapColors else DayColors) {
+                MapScreen(
+                    map, settings, time, night, toggle,
+                    onSearch = { picking = true },
+                    onSort = { sorting = true },
+                    onSaved = { listing = true },
+                    onDetails = { details = true },
+                    onLanguage = onLanguage
+                )
+            }
             if (details) {
                 BackHandler { details = false }
                 Page {
                     HomeScreen(
                         settings, time, change,
                         onAdd = { picking = true },
+                        onShow = {
+                            details = false
+                            map.choose(it, move = true)
+                        },
                         onAbout = { about = true },
                         onBack = { details = false }
+                    )
+                }
+            }
+            if (listing) {
+                BackHandler { listing = false }
+                Page {
+                    SavedScreen(
+                        settings, time,
+                        onShow = {
+                            listing = false
+                            map.choose(it, move = true)
+                        },
+                        onRemove = toggle,
+                        onAdd = { picking = true },
+                        onBack = { listing = false }
                     )
                 }
             }
@@ -309,6 +360,7 @@ fun TrashTimeApp(map: TruckMap, onLanguage: () -> Unit) {
                         onShow = {
                             picking = false
                             details = false
+                            listing = false
                             map.choose(it, move = true)
                         },
                         onBack = { picking = false }
@@ -335,6 +387,7 @@ fun MapScreen(
     onToggle: (Stop) -> Unit,
     onSearch: () -> Unit,
     onSort: () -> Unit,
+    onSaved: () -> Unit,
     onDetails: () -> Unit,
     onLanguage: () -> Unit
 ) {
@@ -375,10 +428,21 @@ fun MapScreen(
         )
     }
 
+    // The card can be pulled down, so that the map is free.
+    var open by rememberSaveable { mutableStateOf(true) }
+    var pulled by remember { mutableStateOf(0f) }
+    LaunchedEffect(map.chosen?.id, map.clothesBin) {
+        if (map.chosen != null || map.clothesBin != null) open = true
+    }
+    BackHandler(enabled = map.chosen != null) {
+        if (map.guiding) map.guide(false)
+        map.choose(null, move = false)
+    }
+
     // The first time, start at the saved stop.
     var started by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) {
-        if (!started) settings.stops.firstOrNull()?.let { map.choose(it, move = true) }
+        if (!started) settings.stops.firstOrNull()?.let { map.startAt(it) }
         started = true
     }
     // The page measures in dp, Android in pixels. 56 dp is the button above the card.
@@ -390,16 +454,21 @@ fun MapScreen(
     Box(modifier = Modifier.fillMaxSize()) {
         AndroidView(factory = { map.view }, modifier = Modifier.fillMaxSize())
 
-        Row(
+        Column(
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .onSizeChanged { top = it.height }
                 .statusBarsPadding()
                 .padding(12.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            FloatingButton(stringResource(R.string.search_stop), Modifier.weight(1f), onSearch)
-            LanguageButton(Language.isChinese(context), onLanguage)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FloatingButton(stringResource(R.string.search_stop), Modifier.weight(1f), onSearch)
+                LanguageButton(Language.isChinese(context), onLanguage)
+            }
+            if (settings.stops.isNotEmpty()) {
+                FloatingButton(stringResource(R.string.saved_button, settings.stops.size), Modifier, onSaved)
+            }
         }
 
         Column(
@@ -423,25 +492,43 @@ fun MapScreen(
             Surface(
                 shape = RoundedCornerShape(24.dp),
                 shadowElevation = 6.dp,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .offset { IntOffset(0, pulled.roundToInt()) }
+                    .draggable(
+                        state = rememberDraggableState { step ->
+                            pulled = (pulled + step).coerceAtLeast(if (open) 0f else -40 * density.density)
+                        },
+                        orientation = Orientation.Vertical,
+                        onDragStopped = { speed ->
+                            if (pulled > 50 * density.density || speed > 1500) open = false
+                            else if (pulled < -20 * density.density || speed < -1500) open = true
+                            pulled = 0f
+                        }
+                    )
             ) {
-                val bin = map.clothesBin
-                if (bin != null) {
-                    BinCard(
-                        bin, map,
-                        onGuide = {
+                Column {
+                    val bin = map.clothesBin
+                    CardHandle(open) { open = !open }
+                    if (!open) {
+                        SmallCard(map, settings, time) { open = true }
+                    } else if (bin != null) {
+                        BinCard(
+                            bin, map,
+                            onGuide = {
+                                map.guide(true)
+                                askAndFindMe()
+                            }
+                        )
+                    } else StopCard(
+                        map, settings, time, onToggle, onDetails,
+                        onGuide = { stop ->
+                            if (map.chosen?.id != stop.id) map.choose(stop, move = false)
                             map.guide(true)
                             askAndFindMe()
                         }
                     )
-                } else StopCard(
-                    map, settings, time, onToggle, onDetails,
-                    onGuide = { stop ->
-                        if (map.chosen?.id != stop.id) map.choose(stop, move = false)
-                        map.guide(true)
-                        askAndFindMe()
-                    }
-                )
+                }
             }
         }
     }
@@ -487,6 +574,55 @@ fun LanguageName(text: String, selected: Boolean) {
     )
 }
 
+// The short line at the top of the card. Pull it or tap it to hide the card or bring it back.
+@Composable
+fun CardHandle(open: Boolean, onClick: () -> Unit) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(
+                onClickLabel = stringResource(if (open) R.string.hide_card else R.string.show_card),
+                onClick = onClick
+            )
+            .padding(vertical = 10.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(width = 44.dp, height = 5.dp)
+                .background(MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(3.dp))
+        )
+    }
+}
+
+// What is left of the card when it is hidden: one line.
+@Composable
+fun SmallCard(map: TruckMap, settings: Settings, time: LocalDateTime, onOpen: () -> Unit) {
+    val context = LocalContext.current
+    val bin = map.clothesBin
+    val walk = map.walk
+    val next = nextPickup(map.chosen, settings, time)
+    Text(
+        when {
+            map.guiding && walk != null -> wayText(walk)
+            bin != null -> bin.address
+            next != null -> dayText(context, next.date) + " " + clock(next.stop.start) + "  " + next.stop.name
+            else -> stringResource(R.string.tap_time)
+        },
+        fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onOpen)
+            .padding(start = 20.dp, end = 20.dp, bottom = 16.dp)
+    )
+}
+
+@Composable
+fun nextPickup(chosen: Stop?, settings: Settings, time: LocalDateTime): Pickup? = remember(chosen, settings, time) {
+    if (chosen != null) Schedule.upcoming(listOf(chosen), time, emptySet()).firstOrNull()
+    else Schedule.upcoming(settings.stops, time, settings.skipped).firstOrNull()
+}
+
 // Shows the stop tapped on the map, or else the next pickup of the saved stops.
 @Composable
 fun StopCard(
@@ -499,12 +635,9 @@ fun StopCard(
 ) {
     val context = LocalContext.current
     val chosen = map.chosen
-    val next = remember(chosen, settings, time) {
-        if (chosen != null) Schedule.upcoming(listOf(chosen), time, emptySet()).firstOrNull()
-        else Schedule.upcoming(settings.stops, time, settings.skipped).firstOrNull()
-    }
+    val next = nextPickup(chosen, settings, time)
     Column(
-        modifier = Modifier.padding(20.dp),
+        modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 20.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         if (next == null) {
@@ -533,6 +666,12 @@ fun StopCard(
                 wasteText(context, next.stop, next.date),
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            if (next.stop.car.isNotEmpty()) {
+                Text(
+                    stringResource(R.string.plate, next.stop.car),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
             missingText(context, next.stop)?.let {
                 Text(it, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -567,7 +706,7 @@ fun StopCard(
 fun BinCard(bin: ClothesBin, map: TruckMap, onGuide: () -> Unit) {
     BackHandler { map.showClothesBins(false) }
     Column(
-        modifier = Modifier.padding(20.dp),
+        modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 20.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         Text(
@@ -619,6 +758,7 @@ fun HomeScreen(
     time: LocalDateTime,
     onChange: (Settings) -> Unit,
     onAdd: () -> Unit,
+    onShow: (Stop) -> Unit,
     onAbout: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier
@@ -665,7 +805,9 @@ fun HomeScreen(
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (settings.stops.isNotEmpty()) SectionTitle(stringResource(R.string.my_stops))
             settings.stops.sortedBy { it.start }.forEach { stop ->
-                StopRow(stop, distance = null, action = stringResource(R.string.remove)) {
+                StopRow(
+                    stop, distance = null, action = stringResource(R.string.remove), onShow = { onShow(stop) }
+                ) {
                     onChange(settings.copy(stops = settings.stops.filter { it.id != stop.id }))
                 }
             }
@@ -674,7 +816,7 @@ fun HomeScreen(
             }
             if (settings.stops.isNotEmpty()) {
                 OutlinedButton(
-                    onClick = { addWidget(context) },
+                    onClick = { TrashWidget.pin(context) },
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(stringResource(R.string.add_widget))
@@ -684,6 +826,52 @@ fun HomeScreen(
 
         TextButton(onClick = onAbout, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.about))
+        }
+    }
+}
+
+// All saved stops, the next truck first.
+@Composable
+fun SavedScreen(
+    settings: Settings,
+    time: LocalDateTime,
+    onShow: (Stop) -> Unit,
+    onRemove: (Stop) -> Unit,
+    onAdd: () -> Unit,
+    onBack: () -> Unit
+) {
+    val context = LocalContext.current
+    val next = remember(settings, time) {
+        Schedule.upcoming(settings.stops, time, settings.skipped).distinctBy { it.stop.id }
+    }
+    val rest = settings.stops.filter { stop -> next.none { it.stop.id == stop.id } }
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        TextButton(onClick = onBack) { Text(stringResource(R.string.show_map)) }
+        SectionTitle(stringResource(R.string.my_stops))
+        Text(
+            stringResource(if (settings.stops.isEmpty()) R.string.choose_stop_hint else R.string.saved_hint),
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        next.forEach { pickup ->
+            StopRow(
+                pickup.stop, distance = null, action = stringResource(R.string.remove),
+                day = dayText(context, pickup.date), onShow = { onShow(pickup.stop) }
+            ) { onRemove(pickup.stop) }
+            HorizontalDivider()
+        }
+        rest.forEach { stop ->
+            StopRow(
+                stop, distance = null, action = stringResource(R.string.remove), onShow = { onShow(stop) }
+            ) { onRemove(stop) }
+        }
+        Button(onClick = onAdd, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.add_stop))
         }
     }
 }
@@ -1182,6 +1370,7 @@ fun StopRow(
     stop: Stop,
     distance: Int?,
     action: String,
+    day: String? = null,
     onShow: (() -> Unit)? = null,
     onAction: () -> Unit
 ) {
@@ -1198,11 +1387,12 @@ fun StopRow(
                 .clickable(enabled = onShow != null) { onShow?.invoke() }
         ) {
             Text(
-                clock(stop.start) + "  " + weekdaysText(context, stop.days),
+                clock(stop.start) + "  " + (day ?: weekdaysText(context, stop.days)),
                 fontWeight = FontWeight.Bold
             )
             Text(stop.name)
-            val place = stop.district + " " + stop.village
+            val place = stop.district + " " + stop.village +
+                if (day == null) "" else " · " + weekdaysText(context, stop.days)
             Text(
                 if (distance == null) place
                 else place + " · " + stringResource(R.string.meters, distance),
@@ -1419,13 +1609,6 @@ private fun metersBetween(from: Location, to: Stop): Int {
     val result = FloatArray(1)
     Location.distanceBetween(from.latitude, from.longitude, to.lat, to.lon, result)
     return result[0].roundToInt()
-}
-
-private fun addWidget(context: Context) {
-    val manager = AppWidgetManager.getInstance(context)
-    if (manager.isRequestPinAppWidgetSupported) {
-        manager.requestPinAppWidget(ComponentName(context, TrashWidget::class.java), null, null)
-    }
 }
 
 private fun openLink(context: Context, address: String) {

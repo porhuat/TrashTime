@@ -3,6 +3,7 @@ package com.porhuatdev.trashtime
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Intent
+import android.location.Location
 import android.view.ViewGroup
 import android.webkit.JavascriptInterface
 import android.webkit.WebResourceRequest
@@ -17,6 +18,7 @@ import org.json.JSONObject
 import java.io.IOException
 import java.io.InputStream
 
+private const val NEAR_HOME = 1500   // meters
 private const val HOST = "appassets.androidplatform.net"
 
 // A bin for old clothes. isRough: the position in the data was wrong, so it is only near.
@@ -63,6 +65,9 @@ class TruckMap(private val activity: Activity) {
     // Positions that were looked up from an address, by stop.
     private var found by mutableStateOf(mapOf<String, Pair<Double, Double>>())
 
+    // The app has just been opened. The first position decides where the map starts.
+    private var isArriving = true
+
     val view = WebView(activity)
     private var ready = false
     // The last call of each kind. The page gets them again each time it loads.
@@ -90,6 +95,7 @@ class TruckMap(private val activity: Activity) {
     )
 
     fun choose(stop: Stop?, move: Boolean) {
+        isArriving = false
         if (clothesBin != null) showClothesBins(false)
         chosen = stop
         run("App.choose(" + JSONObject.quote(stop?.id ?: "") + ")")
@@ -99,13 +105,44 @@ class TruckMap(private val activity: Activity) {
     // Reads the timetables again.
     fun reload() {
         if (chosen != null) choose(null, move = false)
+        refresh()
+    }
+
+    // Loads the page again. The chosen stop stays chosen.
+    fun refresh() {
         // The page remembers its own place. Do not jump back to an older one.
         calls.remove("App.go")
         calls.remove("App.showMe")
         view.reload()
     }
 
-    fun here(lat: Double, lon: Double) = run("App.here($lat, $lon)")
+    fun here(lat: Double, lon: Double) {
+        run("App.here($lat, $lon)")
+        if (!isArriving) return
+        isArriving = false
+        val place = chosen?.let { position(it) }
+        if (place != null) {
+            val meters = FloatArray(1)
+            Location.distanceBetween(lat, lon, place.first, place.second, meters)
+            if (meters[0] < NEAR_HOME) return
+        }
+        // The user is somewhere else, so show the trucks there and not those at home.
+        if (chosen != null) choose(null, move = false)
+        run("App.go($lat, $lon)")
+    }
+
+    // Starts at the saved stop, until the position of the user is known.
+    fun startAt(stop: Stop) {
+        if (!isArriving) return
+        choose(stop, move = true)
+        isArriving = true
+    }
+
+    // The app was away for a while, and the user can be in another place now.
+    fun comeBack() {
+        refresh()
+        if (!guiding && clothesBin == null) isArriving = true
+    }
 
     // Moves the map to the user, and to the chosen stop too if it is near.
     fun showMe() = run("App.showMe()")
@@ -132,7 +169,8 @@ class TruckMap(private val activity: Activity) {
 
     fun live(city: String, trucks: List<LiveTruck>) = run(
         "App.live(" + JSONObject.quote(city) + "," +
-            JSONArray(trucks.map { JSONArray(listOf(it.car, it.lat, it.lon)) }) + ")"
+            JSONArray(trucks.map { JSONArray(listOf(it.car, it.lat, it.lon)) }) + "," +
+            System.currentTimeMillis() + ")"
     )
 
     // Puts a stop without a position on the map.
@@ -150,7 +188,10 @@ class TruckMap(private val activity: Activity) {
     private inner class Bridge {
         @JavascriptInterface
         fun pick(line: String) {
-            activity.runOnUiThread { chosen = Stop.fromLine(line) }
+            activity.runOnUiThread {
+                isArriving = false
+                chosen = Stop.fromLine(line)
+            }
         }
 
         @JavascriptInterface
@@ -162,6 +203,18 @@ class TruckMap(private val activity: Activity) {
         @JavascriptInterface
         fun stopGuide() {
             activity.runOnUiThread { guide(false) }
+        }
+
+        // Android took the graphics memory while the app was away. The map cannot get all of it back.
+        @JavascriptInterface
+        fun lost() {
+            activity.runOnUiThread { refresh() }
+        }
+
+        // The user moves the map by hand, so do not move it any more.
+        @JavascriptInterface
+        fun touched() {
+            activity.runOnUiThread { isArriving = false }
         }
 
         @JavascriptInterface

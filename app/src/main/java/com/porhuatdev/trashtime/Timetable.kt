@@ -71,7 +71,7 @@ object Timetable {
         val changed = codes.filter { code ->
             val new = online[code] ?: return@filter false
             val old = current(context, code)
-            new.sha256 != old.sha256 && new.date >= old.date && fetch(context, code, new, old)
+            new.sha256 != old.sha256 && new.date > old.date && fetch(context, code, new, old)
         }.toSet()
         prefs(context).edit()
             .putString("app", JSONObject(text).optString("app"))
@@ -178,13 +178,12 @@ object Timetable {
     fun schedule(context: Context) {
         val jobs = context.getSystemService(JobScheduler::class.java)
         if (jobs.getPendingJob(JOB) != null) return
-        jobs.schedule(
-            JobInfo.Builder(JOB, ComponentName(context, TimetableJob::class.java))
-                .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
-                .setPeriodic(DAY)
-                .setPersisted(true)
-                .build()
-        )
+        val job = JobInfo.Builder(JOB, ComponentName(context, TimetableJob::class.java))
+            .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
+            .setPeriodic(DAY)
+            .setPersisted(true)
+        // The reminders are more important than this. A problem here must not close the app.
+        runCatching { jobs.schedule(job.build()) }
     }
 }
 

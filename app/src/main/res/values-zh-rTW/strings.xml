@@ -146,4 +146,11 @@
     <string name="up_to_date">已經是最新的時間表。</string>
     <string name="updated">時間表更新好了。</string>
     <string name="no_answer">連不到，請檢查網路。</string>
+    <string name="saved_button">我的清運點（%d）</string>
+    <string name="saved_hint">點一下，在地圖上看。</string>
+    <string name="plate">車牌 %s（依公告）</string>
+    <string name="hide_card">收起</string>
+    <string name="show_card">打開</string>
+    <string name="stops_left">還有 %d 站</string>
+    <string name="first_stop">第一站</string>
 </resources>

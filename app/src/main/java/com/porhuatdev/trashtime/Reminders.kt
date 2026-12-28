@@ -9,9 +9,11 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import java.time.LocalDateTime
+import kotlin.concurrent.thread
 
 private const val ACTION_REMIND = "com.porhuatdev.trashtime.REMIND"
 private const val ACTION_REFRESH = "com.porhuatdev.trashtime.REFRESH"
+private const val ACTION_DRAW = "com.porhuatdev.trashtime.DRAW"
 private const val EXTRA_AT = "at"
 private const val CHANNEL = "truck"
 
@@ -42,6 +44,14 @@ object Reminders {
         alarms.set(AlarmManager.RTC, millis(redraw), pending(context, ACTION_REFRESH, null))
 
         TrashWidget.updateAll(context)
+    }
+
+    // Draws the widget again at this time. It does not wake the phone, and it leaves the reminder alone.
+    fun drawAgain(context: Context, at: LocalDateTime) {
+        val alarms = context.getSystemService(AlarmManager::class.java)
+        val intent = pending(context, ACTION_DRAW, null)
+        if (alarms.canScheduleExactAlarms()) alarms.setExact(AlarmManager.RTC, millis(at), intent)
+        else alarms.set(AlarmManager.RTC, millis(at), intent)
     }
 
     private fun millis(at: LocalDateTime) = at.atZone(TAIPEI_ZONE).toInstant().toEpochMilli()
@@ -92,6 +102,18 @@ fun openApp(context: Context): PendingIntent = PendingIntent.getActivity(
 // Also runs after the phone restarts, because Android forgets all alarms then.
 class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action == ACTION_PINNED) TrashWidget.pinned.value++
+        if (intent.action == ACTION_DRAW) {
+            val done = goAsync()
+            thread {
+                try {
+                    TrashWidget.drawAll(context)
+                } finally {
+                    done.finish()
+                }
+            }
+            return
+        }
         var after = now()
         if (intent.action == ACTION_REMIND) {
             val at = intent.getStringExtra(EXTRA_AT)?.let(LocalDateTime::parse) ?: return

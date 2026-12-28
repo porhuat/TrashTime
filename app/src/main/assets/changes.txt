@@ -2,7 +2,16 @@
 + 時間表會自動更新，不用重新安裝 | The timetable updates by itself
 + 你存的清運點改時間或改日子，會通知你 | You get a message when a stop you saved gets a new time or new days
 + 有新版本時，App 裡會提醒 | The app says when there is a new version
++ 桌面小工具有進度條：垃圾車來之前一小時，看得到還有幾站 | The widget shows how near the truck is in the last hour
++ 「我的清運點」：一次看你加入的全部，點一下就到地圖上 | My stops: see all that you saved, tap one to see it on the map
++ 下方的視窗可以往下拉收起來 | Pull the card down to hide it
++ 顯示車牌（臺北、桃園、宜蘭，和部分其他縣市） | Number plates (Taipei, Taoyuan, Yilan and parts of other cities)
++ 晚上的地圖改成深灰色，一小時內會來的時間變橘色 | A dark grey map at night. Trucks that come within an hour are orange
 + 更新紀錄：每一版多了什麼、修了什麼 | This page: what is new in each version
+! 離開家打開 App，地圖直接到你現在的位置 | Away from home, the map opens where you are
+! 有即時位置的縣市，沒回報位置的車改用時間表推算，不再消失 | Trucks that send no live place are shown by the timetable
+! 放著一陣子再打開 App，車子和時間會重新整理 | The map refreshes when you come back to the app after a while
+! 垃圾車在第一站開始前 10 分鐘就會出現在地圖上 | A truck shows on the map 10 minutes before its first stop
 ! 補上高雄、嘉義、苗栗、花蓮、宜蘭少掉的清運點 | Added missing stops in Kaohsiung, Chiayi, Miaoli, Hualien and Yilan
 
 # 1.5 | 2026-12-24

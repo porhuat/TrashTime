@@ -146,4 +146,11 @@
     <string name="up_to_date">You have the newest timetable.</string>
     <string name="updated">The timetable is up to date now.</string>
     <string name="no_answer">No answer. Check your internet connection.</string>
+    <string name="saved_button">My stops (%d)</string>
+    <string name="saved_hint">Tap a stop to see it on the map.</string>
+    <string name="plate">Plate %s (as announced)</string>
+    <string name="hide_card">Hide</string>
+    <string name="show_card">Show</string>
+    <string name="stops_left">Stops left: %d</string>
+    <string name="first_stop">First stop</string>
 </resources>
